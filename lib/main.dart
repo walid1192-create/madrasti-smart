@@ -100,7 +100,7 @@ class _HomePageState extends State<HomePage>
   Future<void> speak(String ar, String en) async {
     try {
       await tts.stop();
-      await tts.setLanguage(english ? 'en-US' : 'ar-SA');
+      await tts.setLanguage(english ? 'en-US' : 'ar');
       await tts.speak(english ? en : ar);
     } catch (e) {
       if (!mounted) return;
