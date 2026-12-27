@@ -1,6 +1,5 @@
-import 'dart:math' as math;
+import 'dart:math';
 import 'package:flutter/material.dart';
-import 'package:flutter_tts/flutter_tts.dart';
 
 void main() => runApp(const MadrastiApp());
 
@@ -14,442 +13,477 @@ class MadrastiApp extends StatelessWidget {
       title: 'مدرستي الذكية',
       theme: ThemeData(
         useMaterial3: true,
-        colorScheme: ColorScheme.fromSeed(seedColor: Colors.blue),
+        colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF2878C8)),
+        scaffoldBackgroundColor: const Color(0xFFF5F8FC),
       ),
-      home: const HomePage(),
+      home: const MainPage(),
     );
   }
 }
 
-class Letter {
-  final String ar, en, wordAr, wordEn, emoji;
-  const Letter(this.ar, this.en, this.wordAr, this.wordEn, this.emoji);
+class LetterItem {
+  final String ar, en, wordAr, wordEn, picture;
+  const LetterItem(this.ar, this.en, this.wordAr, this.wordEn, this.picture);
 }
 
-const letters = <Letter>[
-  Letter('أ','A','أسد','Lion','🦁'),
-  Letter('ب','B','بطة','Duck','🦆'),
-  Letter('ت','T','تفاحة','Apple','🍎'),
-  Letter('ث','Th','ثعلب','Fox','🦊'),
-  Letter('ج','J','جمل','Camel','🐪'),
-  Letter('ح','H','حصان','Horse','🐎'),
-  Letter('خ','Kh','خروف','Sheep','🐑'),
-  Letter('د','D','دب','Bear','🐻'),
-  Letter('ذ','Th','ذرة','Corn','🌽'),
-  Letter('ر','R','رمان','Pomegranate','🍎'),
-  Letter('ز','Z','زهرة','Flower','🌼'),
-  Letter('س','S','سمكة','Fish','🐟'),
-  Letter('ش','Sh','شمس','Sun','☀️'),
-  Letter('ص','S','صقر','Falcon','🦅'),
-  Letter('ض','D','ضفدع','Frog','🐸'),
-  Letter('ط','T','طائرة','Airplane','✈️'),
-  Letter('ظ','Z','ظبي','Gazelle','🦌'),
-  Letter('ع','A','عنب','Grapes','🍇'),
-  Letter('غ','Gh','غزال','Gazelle','🦌'),
-  Letter('ف','F','فراشة','Butterfly','🦋'),
-  Letter('ق','Q','قمر','Moon','🌙'),
-  Letter('ك','K','كتاب','Book','📚'),
-  Letter('ل','L','ليمون','Lemon','🍋'),
-  Letter('م','M','موز','Banana','🍌'),
-  Letter('ن','N','نحلة','Bee','🐝'),
-  Letter('ه','H','هلال','Crescent','🌙'),
-  Letter('و','W','وردة','Rose','🌹'),
-  Letter('ي','Y','يد','Hand','✋'),
+const List<LetterItem> letters = [
+  LetterItem('أ', 'A', 'أسد', 'Lion', '🦁'),
+  LetterItem('ب', 'B', 'بطة', 'Duck', '🦆'),
+  LetterItem('ت', 'T', 'تفاحة', 'Apple', '🍎'),
+  LetterItem('ث', 'Th', 'ثعلب', 'Fox', '🦊'),
+  LetterItem('ج', 'J', 'جمل', 'Camel', '🐪'),
+  LetterItem('ح', 'H', 'حصان', 'Horse', '🐎'),
+  LetterItem('خ', 'Kh', 'خروف', 'Sheep', '🐑'),
+  LetterItem('د', 'D', 'دب', 'Bear', '🐻'),
+  LetterItem('ذ', 'Dh', 'ذرة', 'Corn', '🌽'),
+  LetterItem('ر', 'R', 'رمان', 'Pomegranate', '🍎'),
+  LetterItem('ز', 'Z', 'زهرة', 'Flower', '🌼'),
+  LetterItem('س', 'S', 'سمكة', 'Fish', '🐟'),
+  LetterItem('ش', 'Sh', 'شمس', 'Sun', '☀️'),
+  LetterItem('ص', 'Ṣ', 'صقر', 'Falcon', '🦅'),
+  LetterItem('ض', 'Ḍ', 'ضفدع', 'Frog', '🐸'),
+  LetterItem('ط', 'Ṭ', 'طائرة', 'Airplane', '✈️'),
+  LetterItem('ظ', 'Ẓ', 'ظبي', 'Gazelle', '🦌'),
+  LetterItem('ع', 'ʿ', 'عنب', 'Grapes', '🍇'),
+  LetterItem('غ', 'Gh', 'غزال', 'Gazelle', '🦌'),
+  LetterItem('ف', 'F', 'فراشة', 'Butterfly', '🦋'),
+  LetterItem('ق', 'Q', 'قمر', 'Moon', '🌙'),
+  LetterItem('ك', 'K', 'كتاب', 'Book', '📘'),
+  LetterItem('ل', 'L', 'ليمون', 'Lemon', '🍋'),
+  LetterItem('م', 'M', 'موز', 'Banana', '🍌'),
+  LetterItem('ن', 'N', 'نحلة', 'Bee', '🐝'),
+  LetterItem('ه', 'H', 'هلال', 'Crescent', '🌙'),
+  LetterItem('و', 'W', 'وردة', 'Rose', '🌹'),
+  LetterItem('ي', 'Y', 'يد', 'Hand', '✋'),
 ];
 
-class HomePage extends StatefulWidget {
-  const HomePage({super.key});
-
-  @override
-  State<HomePage> createState() => _HomePageState();
+class AnimalItem {
+  final String ar, en, emoji, group;
+  const AnimalItem(this.ar, this.en, this.emoji, this.group);
 }
 
-class _HomePageState extends State<HomePage>
-    with TickerProviderStateMixin {
-  final FlutterTts tts = FlutterTts();
+const List<AnimalItem> animals = [
+  AnimalItem('الأسد', 'Lion', '🦁', 'ثدييات'),
+  AnimalItem('الفيل', 'Elephant', '🐘', 'ثدييات'),
+  AnimalItem('الزرافة', 'Giraffe', '🦒', 'ثدييات'),
+  AnimalItem('القرد', 'Monkey', '🐒', 'ثدييات'),
+  AnimalItem('الحصان', 'Horse', '🐎', 'ثدييات'),
+  AnimalItem('البقرة', 'Cow', '🐄', 'ثدييات'),
+  AnimalItem('الخروف', 'Sheep', '🐑', 'ثدييات'),
+  AnimalItem('الأرنب', 'Rabbit', '🐇', 'ثدييات'),
+  AnimalItem('الدب', 'Bear', '🐻', 'ثدييات'),
+  AnimalItem('الثعلب', 'Fox', '🦊', 'ثدييات'),
+  AnimalItem('الدلفين', 'Dolphin', '🐬', 'مائية'),
+  AnimalItem('الحوت', 'Whale', '🐳', 'مائية'),
+  AnimalItem('القرش', 'Shark', '🦈', 'مائية'),
+  AnimalItem('الأخطبوط', 'Octopus', '🐙', 'مائية'),
+  AnimalItem('السمكة', 'Fish', '🐠', 'مائية'),
+  AnimalItem('السلحفاة', 'Turtle', '🐢', 'زواحف'),
+  AnimalItem('التمساح', 'Crocodile', '🐊', 'زواحف'),
+  AnimalItem('الثعبان', 'Snake', '🐍', 'زواحف'),
+  AnimalItem('السحلية', 'Lizard', '🦎', 'زواحف'),
+  AnimalItem('النسر', 'Eagle', '🦅', 'طيور'),
+  AnimalItem('الببغاء', 'Parrot', '🦜', 'طيور'),
+  AnimalItem('البطريق', 'Penguin', '🐧', 'طيور'),
+  AnimalItem('البطة', 'Duck', '🦆', 'طيور'),
+  AnimalItem('البومة', 'Owl', '🦉', 'طيور'),
+  AnimalItem('الفراشة', 'Butterfly', '🦋', 'حشرات'),
+  AnimalItem('النحلة', 'Bee', '🐝', 'حشرات'),
+  AnimalItem('النملة', 'Ant', '🐜', 'حشرات'),
+  AnimalItem('الدعسوقة', 'Ladybug', '🐞', 'حشرات'),
+];
 
-  int tab = 0;
+class MainPage extends StatefulWidget {
+  const MainPage({super.key});
+  @override
+  State<MainPage> createState() => _MainPageState();
+}
+
+class _MainPageState extends State<MainPage> {
+  int page = 0;
   bool english = false;
-  int numberA = 2;
-  int numberB = 3;
-  int quizAnswer = -1;
-
-  late final AnimationController bounce =
-      AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 900),
-  )..repeat(reverse: true);
-
-  @override
-  void initState() {
-    super.initState();
-    initSound();
-  }
-
-  Future<void> initSound() async {
-    try {
-      await tts.awaitSpeakCompletion(true);
-      await tts.setSpeechRate(0.42);
-      await tts.setVolume(1.0);
-      await tts.setPitch(1.05);
-    } catch (e) {
-      debugPrint('Sound error: $e');
-    }
-  }
-
-  Future<void> speak(String ar, String en) async {
-    try {
-      await tts.stop();
-      await tts.setLanguage(english ? 'en-US' : 'ar');
-      await tts.speak(english ? en : ar);
-    } catch (e) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('تعذر تشغيل الصوت. تحقق من إعدادات الهاتف.'),
-        ),
-      );
-    }
-  }
-
-  @override
-  void dispose() {
-    tts.stop();
-    bounce.dispose();
-    super.dispose();
-  }
 
   @override
   Widget build(BuildContext context) {
     final pages = [
-      lettersPage(),
-      mathPage(),
-      animalsPage(),
+      LettersPage(english: english),
+      NumbersPage(english: english),
+      ArithmeticPage(english: english),
+      AnimalsPage(english: english),
     ];
-
     return Directionality(
-      textDirection: TextDirection.rtl,
+      textDirection: english ? TextDirection.ltr : TextDirection.rtl,
       child: Scaffold(
         appBar: AppBar(
-          title: const Text(
-            '🎓 مدرستي الذكية',
-            style: TextStyle(fontWeight: FontWeight.bold),
-          ),
+          title: Text(english ? 'Smart School' : '🎓 مدرستي الذكية',
+              style: const TextStyle(fontWeight: FontWeight.bold)),
           centerTitle: true,
           actions: [
             TextButton(
-              onPressed: () {
-                setState(() => english = !english);
-              },
+              onPressed: () => setState(() => english = !english),
               child: Text(english ? 'العربية' : 'English'),
             ),
           ],
         ),
-        body: Column(
-          children: [
-            Container(
-              width: double.infinity,
-              margin: const EdgeInsets.all(12),
-              padding: const EdgeInsets.all(14),
-              decoration: BoxDecoration(
-                gradient: const LinearGradient(
-                  colors: [
-                    Color(0xFFDAF1FF),
-                    Color(0xFFFFF0CF),
-                  ],
-                ),
-                borderRadius: BorderRadius.circular(18),
-              ),
-              child: Text(
-                english
-                    ? 'Learn, play and discover every day!'
-                    : 'نتعلّم ونلعب ونكتشف كل يوم!',
-                textAlign: TextAlign.center,
-                style: const TextStyle(
-                  fontSize: 20,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-            ),
-            Expanded(child: pages[tab]),
-          ],
-        ),
+        body: pages[page],
         bottomNavigationBar: NavigationBar(
-          selectedIndex: tab,
-          onDestinationSelected: (v) {
-            setState(() => tab = v);
-          },
-          destinations: const [
+          selectedIndex: page,
+          onDestinationSelected: (value) => setState(() => page = value),
+          destinations: [
             NavigationDestination(
-              icon: Icon(Icons.menu_book),
-              label: 'الحروف',
-            ),
+                icon: const Icon(Icons.menu_book),
+                label: english ? 'Letters' : 'الحروف'),
             NavigationDestination(
-              icon: Icon(Icons.calculate),
-              label: 'الرياضيات',
-            ),
+                icon: const Icon(Icons.numbers),
+                label: english ? 'Numbers' : 'الأرقام'),
             NavigationDestination(
-              icon: Icon(Icons.pets),
-              label: 'الحيوانات',
-            ),
+                icon: const Icon(Icons.calculate),
+                label: english ? 'Math' : 'الحساب'),
+            NavigationDestination(
+                icon: const Icon(Icons.pets),
+                label: english ? 'Animals' : 'الحيوانات'),
           ],
         ),
       ),
     );
   }
+}
 
-  Widget lettersPage() {
+class LettersPage extends StatelessWidget {
+  final bool english;
+  const LettersPage({super.key, required this.english});
+
+  @override
+  Widget build(BuildContext context) {
     return GridView.builder(
       padding: const EdgeInsets.all(12),
-      gridDelegate:
-          const SliverGridDelegateWithFixedCrossAxisCount(
-        crossAxisCount: 2,
-        childAspectRatio: 1.12,
-        crossAxisSpacing: 10,
-        mainAxisSpacing: 10,
-      ),
       itemCount: letters.length,
-      itemBuilder: (context, i) {
-        final l = letters[i];
-
-        return Card(
-          child: InkWell(
-            onTap: () => speak(
-              '${l.ar}. ${l.wordAr}',
-              '${l.en}. ${l.wordEn}',
-            ),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Text(
-                  l.ar,
-                  style: const TextStyle(
-                    fontSize: 42,
-                    fontWeight: FontWeight.bold,
-                    color: Colors.blue,
-                  ),
-                ),
-                Text(
-                  l.emoji,
-                  style: const TextStyle(fontSize: 34),
-                ),
-                Text(
-                  english ? l.wordEn : l.wordAr,
-                  style: const TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-                IconButton(
-                  onPressed: () => speak(
-                    '${l.ar}. ${l.wordAr}',
-                    '${l.en}. ${l.wordEn}',
-                  ),
-                  icon: const Icon(
-                    Icons.volume_up,
-                    color: Colors.deepOrange,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        );
-      },
-    );
-  }
-
-  Widget mathPage() {
-    final sum = numberA + numberB;
-
-    return ListView(
-      padding: const EdgeInsets.all(16),
-      children: [
-        const Text(
-          '➕ الجمع بالصور',
-          style: TextStyle(
-            fontSize: 23,
-            fontWeight: FontWeight.bold,
-          ),
-        ),
-        const SizedBox(height: 12),
-        Card(
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              children: [
-                Text(
-                  '$numberA + $numberB = ؟',
-                  style: const TextStyle(
-                    fontSize: 34,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-                Wrap(
-                  alignment: WrapAlignment.center,
-                  children: [
-                    ...List.generate(
-                      numberA,
-                      (_) => const Text(
-                        '🍎',
-                        style: TextStyle(fontSize: 27),
-                      ),
-                    ),
-                    const Text(' + '),
-                    ...List.generate(
-                      numberB,
-                      (_) => const Text(
-                        '🍎',
-                        style: TextStyle(fontSize: 27),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 12),
-                Wrap(
-                  spacing: 10,
-                  children: List.generate(
-                    9,
-                    (i) => ElevatedButton(
-                      onPressed: () {
-                        setState(() => quizAnswer = i);
-                      },
-                      child: Text('$i'),
-                    ),
-                  ),
-                ),
-                if (quizAnswer != -1)
-                  Text(
-                    quizAnswer == sum
-                        ? 'أحسنت! إجابة صحيحة ⭐'
-                        : 'حاول مرة أخرى 💪',
-                    style: TextStyle(
-                      fontSize: 19,
-                      fontWeight: FontWeight.bold,
-                      color: quizAnswer == sum
-                          ? Colors.green
-                          : Colors.deepOrange,
-                    ),
-                  ),
-                TextButton.icon(
-                  onPressed: () {
-                    setState(() {
-                      numberA = math.Random().nextInt(4) + 1;
-                      numberB = math.Random().nextInt(4) + 1;
-                      quizAnswer = -1;
-                    });
-                  },
-                  icon: const Icon(Icons.refresh),
-                  label: const Text('تمرين جديد'),
-                ),
-              ],
-            ),
-          ),
-        ),
-        const SizedBox(height: 18),
-        const Text(
-          '🔢 تعرّف على الأعداد',
-          style: TextStyle(
-            fontSize: 23,
-            fontWeight: FontWeight.bold,
-          ),
-        ),
-        Wrap(
-          spacing: 8,
-          children: List.generate(
-            21,
-            (i) => ActionChip(
-              label: Text(
-                '$i',
-                style: const TextStyle(fontSize: 20),
-              ),
-              onPressed: () => speak(
-                'العدد $i',
-                'Number $i',
-              ),
-            ),
-          ),
-        ),
-        const SizedBox(height: 18),
-        const Text(
-          '➖ الطرح',
-          style: TextStyle(
-            fontSize: 23,
-            fontWeight: FontWeight.bold,
-          ),
-        ),
-        const Text(
-          '🍊 🍊 🍊 − 🍊 = 🍊 🍊',
-          style: TextStyle(fontSize: 24),
-        ),
-        const Text('ثلاثة ناقص واحد يساوي اثنين.'),
-      ],
-    );
-  }
-
-  Widget animalsPage() {
-    const items = [
-      ('🦁', 'الأسد', 'Lion'),
-      ('🐘', 'الفيل', 'Elephant'),
-      ('🐰', 'الأرنب', 'Rabbit'),
-      ('🐢', 'السلحفاة', 'Turtle'),
-      ('🐦', 'العصفور', 'Bird'),
-      ('🐠', 'السمكة', 'Fish'),
-      ('🐒', 'القرد', 'Monkey'),
-      ('🦋', 'الفراشة', 'Butterfly'),
-    ];
-
-    return GridView.builder(
-      padding: const EdgeInsets.all(12),
-      gridDelegate:
-          const SliverGridDelegateWithFixedCrossAxisCount(
+      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
         crossAxisCount: 2,
         childAspectRatio: 1.08,
         crossAxisSpacing: 10,
         mainAxisSpacing: 10,
       ),
-      itemCount: items.length,
-      itemBuilder: (context, i) {
-        final item = items[i];
+      itemBuilder: (context, index) {
+        final item = letters[index];
+        return AnimatedPictureCard(
+          picture: item.picture,
+          title: '${item.ar}  •  ${item.en}',
+          subtitle: english ? item.wordEn : item.wordAr,
+          color: Colors.primaries[index % Colors.primaries.length].shade50,
+        );
+      },
+    );
+  }
+}
 
-        return Card(
-          child: InkWell(
-            onTap: () => speak(item.$2, item.$3),
+class NumbersPage extends StatelessWidget {
+  final bool english;
+  const NumbersPage({super.key, required this.english});
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      children: [
+        Padding(
+          padding: const EdgeInsets.all(12),
+          child: Text(
+            english ? 'Numbers from 0 to 100' : 'الأرقام من 0 إلى 100',
+            style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
+          ),
+        ),
+        Expanded(
+          child: GridView.builder(
+            padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+            itemCount: 101,
+            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: 5,
+              childAspectRatio: 1.25,
+              crossAxisSpacing: 7,
+              mainAxisSpacing: 7,
+            ),
+            itemBuilder: (context, index) => Card(
+              color: index % 2 == 0 ? Colors.blue.shade50 : Colors.orange.shade50,
+              child: Center(
+                child: Text('$index',
+                    style: const TextStyle(
+                        fontSize: 22, fontWeight: FontWeight.bold)),
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class ArithmeticPage extends StatefulWidget {
+  final bool english;
+  const ArithmeticPage({super.key, required this.english});
+  @override
+  State<ArithmeticPage> createState() => _ArithmeticPageState();
+}
+
+class _ArithmeticPageState extends State<ArithmeticPage> {
+  final Random random = Random();
+  String operation = '+';
+  late int a, b;
+  final TextEditingController answerController = TextEditingController();
+  String feedback = '';
+
+  @override
+  void initState() {
+    super.initState();
+    newQuestion();
+  }
+
+  int get result {
+    switch (operation) {
+      case '-': return a - b;
+      case '×': return a * b;
+      case '÷': return a ~/ b;
+      default: return a + b;
+    }
+  }
+
+  void newQuestion() {
+    setState(() {
+      if (operation == '÷') {
+        b = random.nextInt(9) + 1;
+        final quotient = random.nextInt(10) + 1;
+        a = b * quotient;
+      } else if (operation == '-') {
+        a = random.nextInt(20) + 1;
+        b = random.nextInt(a + 1);
+      } else if (operation == '×') {
+        a = random.nextInt(10) + 1;
+        b = random.nextInt(10) + 1;
+      } else {
+        a = random.nextInt(50);
+        b = random.nextInt(51);
+      }
+      answerController.clear();
+      feedback = '';
+    });
+  }
+
+  void checkAnswer() {
+    final entered = int.tryParse(answerController.text.trim());
+    setState(() {
+      feedback = entered == result
+          ? (widget.english ? 'Correct! Well done ⭐' : 'إجابة صحيحة! أحسنت ⭐')
+          : (widget.english ? 'Try again 💪' : 'حاول مرة أخرى 💪');
+    });
+  }
+
+  @override
+  void dispose() {
+    answerController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final labels = widget.english
+        ? {'+': 'Addition', '-': 'Subtraction', '×': 'Multiplication', '÷': 'Division'}
+        : {'+': 'الجمع', '-': 'الطرح', '×': 'الضرب', '÷': 'القسمة'};
+    return ListView(
+      padding: const EdgeInsets.all(16),
+      children: [
+        Text(widget.english ? 'Choose an operation' : 'اختر العملية الحسابية',
+            style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold)),
+        const SizedBox(height: 12),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: labels.entries.map((entry) {
+            return ChoiceChip(
+              label: Text('${entry.key}  ${entry.value}'),
+              selected: operation == entry.key,
+              onSelected: (_) {
+                setState(() => operation = entry.key);
+                newQuestion();
+              },
+            );
+          }).toList(),
+        ),
+        const SizedBox(height: 22),
+        Card(
+          color: Colors.white,
+          child: Padding(
+            padding: const EdgeInsets.all(22),
             child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                AnimatedBuilder(
-                  animation: bounce,
-                  builder: (_, child) {
-                    return Transform.translate(
-                      offset: Offset(
-                        0,
-                        -7 * math.sin(bounce.value * math.pi),
-                      ),
-                      child: child,
-                    );
-                  },
-                  child: Text(
-                    item.$1,
-                    style: const TextStyle(fontSize: 60),
+                Text('$a  $operation  $b  =  ?',
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(fontSize: 38, fontWeight: FontWeight.bold)),
+                const SizedBox(height: 18),
+                TextField(
+                  controller: answerController,
+                  keyboardType: TextInputType.number,
+                  textAlign: TextAlign.center,
+                  decoration: InputDecoration(
+                    hintText: widget.english ? 'Your answer' : 'اكتب الإجابة',
+                    border: const OutlineInputBorder(),
                   ),
                 ),
-                const SizedBox(height: 8),
-                Text(
-                  english ? item.$3 : item.$2,
-                  style: const TextStyle(
-                    fontSize: 20,
-                    fontWeight: FontWeight.bold,
+                const SizedBox(height: 12),
+                SizedBox(
+                  width: double.infinity,
+                  child: FilledButton(
+                    onPressed: checkAnswer,
+                    child: Text(widget.english ? 'Check answer' : 'تحقق من الإجابة'),
                   ),
                 ),
-                const Icon(
-                  Icons.volume_up,
-                  color: Colors.deepOrange,
+                if (feedback.isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.all(10),
+                    child: Text(feedback,
+                        style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
+                  ),
+                OutlinedButton.icon(
+                  onPressed: newQuestion,
+                  icon: const Icon(Icons.refresh),
+                  label: Text(widget.english ? 'New question' : 'تمرين جديد'),
                 ),
               ],
             ),
           ),
-        );
-      },
+        ),
+        const SizedBox(height: 12),
+        Text(
+          widget.english
+              ? 'Division questions are generated with whole-number answers.'
+              : 'في تمارين القسمة تكون الإجابة عدداً صحيحاً دون كسور.',
+          style: const TextStyle(color: Colors.black54),
+        ),
+      ],
+    );
+  }
+}
+
+class AnimalsPage extends StatefulWidget {
+  final bool english;
+  const AnimalsPage({super.key, required this.english});
+  @override
+  State<AnimalsPage> createState() => _AnimalsPageState();
+}
+
+class _AnimalsPageState extends State<AnimalsPage> {
+  String selected = 'الكل';
+  final Map<String, String> englishGroups = {
+    'الكل': 'All',
+    'ثدييات': 'Mammals',
+    'طيور': 'Birds',
+    'زواحف': 'Reptiles',
+    'مائية': 'Aquatic',
+    'حشرات': 'Insects',
+  };
+
+  @override
+  Widget build(BuildContext context) {
+    final visible = animals.where((animal) => selected == 'الكل' || animal.group == selected).toList();
+    return Column(
+      children: [
+        Padding(
+          padding: const EdgeInsets.all(10),
+          child: Wrap(
+            spacing: 7,
+            runSpacing: 7,
+            children: englishGroups.entries.map((entry) {
+              return ChoiceChip(
+                label: Text(widget.english ? entry.value : entry.key),
+                selected: selected == entry.key,
+                onSelected: (_) => setState(() => selected = entry.key),
+              );
+            }).toList(),
+          ),
+        ),
+        Expanded(
+          child: GridView.builder(
+            padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+            itemCount: visible.length,
+            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: 2,
+              childAspectRatio: 1.05,
+              crossAxisSpacing: 10,
+              mainAxisSpacing: 10,
+            ),
+            itemBuilder: (context, index) {
+              final animal = visible[index];
+              return AnimatedPictureCard(
+                picture: animal.emoji,
+                title: widget.english ? animal.en : animal.ar,
+                subtitle: widget.english ? englishGroups[animal.group]! : animal.group,
+                color: Colors.green.shade50,
+              );
+            },
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class AnimatedPictureCard extends StatefulWidget {
+  final String picture, title, subtitle;
+  final Color color;
+  const AnimatedPictureCard({
+    super.key,
+    required this.picture,
+    required this.title,
+    required this.subtitle,
+    required this.color,
+  });
+
+  @override
+  State<AnimatedPictureCard> createState() => _AnimatedPictureCardState();
+}
+
+class _AnimatedPictureCardState extends State<AnimatedPictureCard>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController controller = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1100),
+  )..repeat(reverse: true);
+
+  @override
+  void dispose() {
+    controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Card(
+      color: widget.color,
+      clipBehavior: Clip.antiAlias,
+      child: Padding(
+        padding: const EdgeInsets.all(10),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            AnimatedBuilder(
+              animation: controller,
+              builder: (context, child) => Transform.translate(
+                offset: Offset(0, -6 * sin(controller.value * pi)),
+                child: Transform.rotate(
+                  angle: 0.035 * sin(controller.value * 2 * pi),
+                  child: child,
+                ),
+              ),
+              child: Text(widget.picture, style: const TextStyle(fontSize: 54)),
+            ),
+            const SizedBox(height: 8),
+            Text(widget.title,
+                textAlign: TextAlign.center,
+                style: const TextStyle(fontSize: 19, fontWeight: FontWeight.bold)),
+            Text(widget.subtitle,
+                textAlign: TextAlign.center,
+                style: const TextStyle(fontSize: 15, color: Colors.black54)),
+          ],
+        ),
+      ),
     );
   }
 }
