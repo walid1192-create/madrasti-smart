@@ -1,7 +1,46 @@
 import 'dart:math';
 import 'package:flutter/material.dart';
+import 'package:flutter_tts/flutter_tts.dart';
 
-void main() => runApp(const MadrastiApp());
+final SpeechTeacher speechTeacher = SpeechTeacher();
+
+class SpeechTeacher {
+  final FlutterTts _tts = FlutterTts();
+  bool enabled = true;
+  bool _ready = false;
+
+  Future<void> init() async {
+    try {
+      await _tts.awaitSpeakCompletion(true);
+      await _tts.setSpeechRate(0.43);
+      await _tts.setPitch(1.05);
+      await _tts.setVolume(1.0);
+      _ready = true;
+    } catch (_) {
+      _ready = false;
+    }
+  }
+
+  Future<void> say(String text, {required bool english}) async {
+    if (!enabled || text.trim().isEmpty) return;
+    try {
+      if (!_ready) await init();
+      await _tts.stop();
+      await _tts.setLanguage(english ? 'en-US' : 'ar');
+      await _tts.speak(text);
+    } catch (_) {
+      // The Android device must have the selected offline voice installed.
+    }
+  }
+
+  Future<void> stop() => _tts.stop();
+}
+
+void main() {
+  WidgetsFlutterBinding.ensureInitialized();
+  speechTeacher.init();
+  runApp(const MadrastiApp());
+}
 
 class MadrastiApp extends StatelessWidget {
   const MadrastiApp({super.key});
@@ -58,39 +97,39 @@ const List<LetterItem> letters = [
 ];
 
 class AnimalItem {
-  final String ar, en, emoji, group;
-  const AnimalItem(this.ar, this.en, this.emoji, this.group);
+  final String ar, en, emoji, group, exampleEn;
+  const AnimalItem(this.ar, this.en, this.emoji, this.group, this.exampleEn);
 }
 
 const List<AnimalItem> animals = [
-  AnimalItem('الأسد', 'Lion', '🦁', 'ثدييات'),
-  AnimalItem('الفيل', 'Elephant', '🐘', 'ثدييات'),
-  AnimalItem('الزرافة', 'Giraffe', '🦒', 'ثدييات'),
-  AnimalItem('القرد', 'Monkey', '🐒', 'ثدييات'),
-  AnimalItem('الحصان', 'Horse', '🐎', 'ثدييات'),
-  AnimalItem('البقرة', 'Cow', '🐄', 'ثدييات'),
-  AnimalItem('الخروف', 'Sheep', '🐑', 'ثدييات'),
-  AnimalItem('الأرنب', 'Rabbit', '🐇', 'ثدييات'),
-  AnimalItem('الدب', 'Bear', '🐻', 'ثدييات'),
-  AnimalItem('الثعلب', 'Fox', '🦊', 'ثدييات'),
-  AnimalItem('الدلفين', 'Dolphin', '🐬', 'مائية'),
-  AnimalItem('الحوت', 'Whale', '🐳', 'مائية'),
-  AnimalItem('القرش', 'Shark', '🦈', 'مائية'),
-  AnimalItem('الأخطبوط', 'Octopus', '🐙', 'مائية'),
-  AnimalItem('السمكة', 'Fish', '🐠', 'مائية'),
-  AnimalItem('السلحفاة', 'Turtle', '🐢', 'زواحف'),
-  AnimalItem('التمساح', 'Crocodile', '🐊', 'زواحف'),
-  AnimalItem('الثعبان', 'Snake', '🐍', 'زواحف'),
-  AnimalItem('السحلية', 'Lizard', '🦎', 'زواحف'),
-  AnimalItem('النسر', 'Eagle', '🦅', 'طيور'),
-  AnimalItem('الببغاء', 'Parrot', '🦜', 'طيور'),
-  AnimalItem('البطريق', 'Penguin', '🐧', 'طيور'),
-  AnimalItem('البطة', 'Duck', '🦆', 'طيور'),
-  AnimalItem('البومة', 'Owl', '🦉', 'طيور'),
-  AnimalItem('الفراشة', 'Butterfly', '🦋', 'حشرات'),
-  AnimalItem('النحلة', 'Bee', '🐝', 'حشرات'),
-  AnimalItem('النملة', 'Ant', '🐜', 'حشرات'),
-  AnimalItem('الدعسوقة', 'Ladybug', '🐞', 'حشرات'),
+  AnimalItem('الأسد', 'Lion', '🦁', 'ثدييات', 'A lion is a wild mammal.'),
+  AnimalItem('الفيل', 'Elephant', '🐘', 'ثدييات', 'An elephant is a large mammal.'),
+  AnimalItem('الزرافة', 'Giraffe', '🦒', 'ثدييات', 'A giraffe has a long neck.'),
+  AnimalItem('القرد', 'Monkey', '🐒', 'ثدييات', 'A monkey can climb trees.'),
+  AnimalItem('الحصان', 'Horse', '🐎', 'ثدييات', 'A horse can run fast.'),
+  AnimalItem('البقرة', 'Cow', '🐄', 'ثدييات', 'A cow gives us milk.'),
+  AnimalItem('الخروف', 'Sheep', '🐑', 'ثدييات', 'A sheep has wool.'),
+  AnimalItem('الأرنب', 'Rabbit', '🐇', 'ثدييات', 'A rabbit has long ears.'),
+  AnimalItem('الدب', 'Bear', '🐻', 'ثدييات', 'A bear is a strong mammal.'),
+  AnimalItem('الثعلب', 'Fox', '🦊', 'ثدييات', 'A fox has a bushy tail.'),
+  AnimalItem('الدلفين', 'Dolphin', '🐬', 'مائية', 'A dolphin lives in the sea.'),
+  AnimalItem('الحوت', 'Whale', '🐳', 'مائية', 'A whale is a large sea mammal.'),
+  AnimalItem('القرش', 'Shark', '🦈', 'مائية', 'A shark is a fish.'),
+  AnimalItem('الأخطبوط', 'Octopus', '🐙', 'مائية', 'An octopus has eight arms.'),
+  AnimalItem('السمكة', 'Fish', '🐠', 'مائية', 'A fish breathes through gills.'),
+  AnimalItem('السلحفاة', 'Turtle', '🐢', 'زواحف', 'A turtle has a hard shell.'),
+  AnimalItem('التمساح', 'Crocodile', '🐊', 'زواحف', 'A crocodile lives near water.'),
+  AnimalItem('الثعبان', 'Snake', '🐍', 'زواحف', 'A snake has no legs.'),
+  AnimalItem('السحلية', 'Lizard', '🦎', 'زواحف', 'A lizard is a reptile.'),
+  AnimalItem('النسر', 'Eagle', '🦅', 'طيور', 'An eagle is a bird of prey.'),
+  AnimalItem('الببغاء', 'Parrot', '🦜', 'طيور', 'A parrot can imitate sounds.'),
+  AnimalItem('البطريق', 'Penguin', '🐧', 'طيور', 'A penguin is a bird that cannot fly.'),
+  AnimalItem('البطة', 'Duck', '🦆', 'طيور', 'A duck can swim.'),
+  AnimalItem('البومة', 'Owl', '🦉', 'طيور', 'An owl can see well at night.'),
+  AnimalItem('الفراشة', 'Butterfly', '🦋', 'حشرات', 'A butterfly has colorful wings.'),
+  AnimalItem('النحلة', 'Bee', '🐝', 'حشرات', 'A bee makes honey.'),
+  AnimalItem('النملة', 'Ant', '🐜', 'حشرات', 'An ant is a small insect.'),
+  AnimalItem('الدعسوقة', 'Ladybug', '🐞', 'حشرات', 'A ladybug often has black spots.'),
 ];
 
 class MainPage extends StatefulWidget {
@@ -102,6 +141,17 @@ class MainPage extends StatefulWidget {
 class _MainPageState extends State<MainPage> {
   int page = 0;
   bool english = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      speechTeacher.say(
+        'مرحباً بك في مدرستي الذكية، هيا نتعلم ونمرح!',
+        english: false,
+      );
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -119,13 +169,43 @@ class _MainPageState extends State<MainPage> {
               style: const TextStyle(fontWeight: FontWeight.bold)),
           centerTitle: true,
           actions: [
+            IconButton(
+              tooltip: english ? 'Sound on/off' : 'تشغيل أو إيقاف الصوت',
+              onPressed: () => setState(() {
+                speechTeacher.enabled = !speechTeacher.enabled;
+                if (!speechTeacher.enabled) speechTeacher.stop();
+              }),
+              icon: Icon(speechTeacher.enabled ? Icons.volume_up : Icons.volume_off),
+            ),
             TextButton(
               onPressed: () => setState(() => english = !english),
               child: Text(english ? 'العربية' : 'English'),
             ),
           ],
         ),
-        body: pages[page],
+        body: Column(
+          children: [
+            Container(
+              width: double.infinity,
+              margin: const EdgeInsets.fromLTRB(12, 10, 12, 6),
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+              decoration: BoxDecoration(
+                gradient: const LinearGradient(
+                  colors: [Color(0xFFDDF2FF), Color(0xFFFFF0CF)],
+                ),
+                borderRadius: BorderRadius.circular(16),
+              ),
+              child: Text(
+                english
+                    ? 'Welcome to Smart School! Let’s learn and have fun! 🌟'
+                    : 'مرحباً بك في مدرستي الذكية! هيا نتعلم ونمرح! 🌟',
+                textAlign: TextAlign.center,
+                style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+              ),
+            ),
+            Expanded(child: pages[page]),
+          ],
+        ),
         bottomNavigationBar: NavigationBar(
           selectedIndex: page,
           onDestinationSelected: (value) => setState(() => page = value),
@@ -171,6 +251,10 @@ class LettersPage extends StatelessWidget {
           title: '${item.ar}  •  ${item.en}',
           subtitle: english ? item.wordEn : item.wordAr,
           color: Colors.primaries[index % Colors.primaries.length].shade50,
+          onTap: () => speechTeacher.say(
+            english ? '${item.en}. ${item.wordEn}' : '${item.ar}. ${item.wordAr}',
+            english: english,
+          ),
         );
       },
     );
@@ -204,10 +288,14 @@ class NumbersPage extends StatelessWidget {
             ),
             itemBuilder: (context, index) => Card(
               color: index % 2 == 0 ? Colors.blue.shade50 : Colors.orange.shade50,
-              child: Center(
-                child: Text('$index',
-                    style: const TextStyle(
-                        fontSize: 22, fontWeight: FontWeight.bold)),
+              child: InkWell(
+                borderRadius: BorderRadius.circular(12),
+                onTap: () => speechTeacher.say('$index', english: english),
+                child: Center(
+                  child: Text('$index',
+                      style: const TextStyle(
+                          fontSize: 22, fontWeight: FontWeight.bold)),
+                ),
               ),
             ),
           ),
@@ -270,9 +358,16 @@ class _ArithmeticPageState extends State<ArithmeticPage> {
   void checkAnswer() {
     final entered = int.tryParse(answerController.text.trim());
     setState(() {
-      feedback = entered == result
+      final correct = entered == result;
+      feedback = correct
           ? (widget.english ? 'Correct! Well done ⭐' : 'إجابة صحيحة! أحسنت ⭐')
           : (widget.english ? 'Try again 💪' : 'حاول مرة أخرى 💪');
+      speechTeacher.say(
+        correct
+            ? (widget.english ? 'Excellent! Great job!' : 'أحسنت! إجابة صحيحة! ممتاز!')
+            : (widget.english ? 'Try again. You can do it!' : 'حاول مرة أخرى، أنت تستطيع!'),
+        english: widget.english,
+      );
     });
   }
 
@@ -403,9 +498,9 @@ class _AnimalsPageState extends State<AnimalsPage> {
           child: GridView.builder(
             padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
             itemCount: visible.length,
-            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+            gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
               crossAxisCount: 2,
-              childAspectRatio: 1.05,
+              childAspectRatio: widget.english ? 0.82 : 1.05,
               crossAxisSpacing: 10,
               mainAxisSpacing: 10,
             ),
@@ -414,8 +509,16 @@ class _AnimalsPageState extends State<AnimalsPage> {
               return AnimatedPictureCard(
                 picture: animal.emoji,
                 title: widget.english ? animal.en : animal.ar,
-                subtitle: widget.english ? englishGroups[animal.group]! : animal.group,
+                subtitle: widget.english
+                    ? '${englishGroups[animal.group]}\n${animal.exampleEn}'
+                    : animal.group,
                 color: Colors.green.shade50,
+                onTap: () => speechTeacher.say(
+                  widget.english
+                      ? '${animal.en}. ${animal.en == 'Lion' ? 'Roar!' : animal.en == 'Cat' ? 'Meow!' : animal.en == 'Dog' ? 'Woof woof!' : animal.en == 'Cow' ? 'Moo!' : animal.en == 'Duck' ? 'Quack!' : animal.en == 'Sheep' ? 'Baa!' : animal.en == 'Bird' ? 'Tweet tweet!' : 'This is a ${animal.en}.'}'
+                      : '${animal.ar}. ${animal.ar == 'الأسد' ? 'زئير!' : animal.ar == 'القطة' ? 'مياو!' : animal.ar == 'الكلب' ? 'هو هو!' : animal.ar == 'البقرة' ? 'مووو!' : animal.ar == 'البطة' ? 'بط بط!' : animal.ar == 'الخروف' ? 'ماء ماء!' : animal.ar == 'العصفور' ? 'تغريد!' : 'هذا ${animal.ar}.'}',
+                  english: widget.english,
+                ),
               );
             },
           ),
@@ -428,12 +531,14 @@ class _AnimalsPageState extends State<AnimalsPage> {
 class AnimatedPictureCard extends StatefulWidget {
   final String picture, title, subtitle;
   final Color color;
+  final VoidCallback? onTap;
   const AnimatedPictureCard({
     super.key,
     required this.picture,
     required this.title,
     required this.subtitle,
     required this.color,
+    this.onTap,
   });
 
   @override
@@ -458,7 +563,9 @@ class _AnimatedPictureCardState extends State<AnimatedPictureCard>
     return Card(
       color: widget.color,
       clipBehavior: Clip.antiAlias,
-      child: Padding(
+      child: InkWell(
+        onTap: widget.onTap,
+        child: Padding(
         padding: const EdgeInsets.all(10),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
@@ -483,6 +590,7 @@ class _AnimatedPictureCardState extends State<AnimatedPictureCard>
                 style: const TextStyle(fontSize: 15, color: Colors.black54)),
           ],
         ),
+      ),
       ),
     );
   }
