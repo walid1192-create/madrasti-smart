@@ -1,52 +1,40 @@
-name: Build Madrasti Smart APK
+
+name: Build مدرستي الذكية APK
 
 on:
-  workflow_dispatch:
   push:
-    branches:
-      - main
+    branches: [main]
+  workflow_dispatch:
 
 jobs:
   build:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Get project
+      - name: تحميل المشروع
         uses: actions/checkout@v4
 
-      - name: Install Flutter
+      - name: تثبيت Flutter
         uses: subosito/flutter-action@v2
         with:
           channel: stable
 
-      - name: Create Android project
+      - name: إعداد Android
         run: flutter create . --platforms=android
 
-      - name: Add TTS Android permission query
+      - name: ضبط اسم التطبيق بالعربية وإعداد الصوت
         run: |
-          python3 - <<'PY'
-          from pathlib import Path
-          p = Path("android/app/src/main/AndroidManifest.xml")
-          s = p.read_text()
-          query = """    <queries>
-                  <intent>
-                      <action android:name="android.intent.action.TTS_SERVICE" />
-                  </intent>
-              </queries>
-          """
-          if "<queries>" not in s:
-              s = s.replace("<application", query + "    <application", 1)
-          p.write_text(s)
-          PY
+          sed -i 's/android:label="[^"]*"/android:label="مدرستي الذكية"/' android/app/src/main/AndroidManifest.xml
+          sed -i '/<application/i\    <queries>\n        <intent>\n            <action android:name="android.intent.action.TTS_SERVICE" />\n        </intent>\n    </queries>' android/app/src/main/AndroidManifest.xml
 
-      - name: Install packages
+      - name: تحميل المكتبات
         run: flutter pub get
 
-      - name: Build APK
+      - name: بناء APK
         run: flutter build apk --release
 
-      - name: Upload APK
+      - name: حفظ APK
         uses: actions/upload-artifact@v4
         with:
-          name: madrasti-smart-release-apk
+          name: madrasti-smart-apk
           path: build/app/outputs/flutter-apk/app-release.apk
