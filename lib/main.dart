@@ -1,4 +1,3 @@
-
 import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -10,27 +9,24 @@ final SpeechTeacher speech = SpeechTeacher();
 class SpeechTeacher {
   final FlutterTts tts = FlutterTts();
   bool enabled = true;
-  final Random _random = Random();
-  int? _lastPraise;
-  int? _lastTry;
+  final Random random = Random();
+  int? lastPraise;
+  int? lastTry;
 
-  final List<String> praise = [
+  final praise = [
     'واااو! أحسنت يا بطل!',
     'رائع جداً! أنا فخورة بك!',
     'يا سلام! إجابة ممتازة!',
-    'برافو! أنت ذكي ومجتهد!',
+    'برافو! أنت نجم!',
     'مذهل! استمر يا صديقي!',
-    'أحسنت! أنت نجم اليوم!',
-    'رائع! لقد أسعدتني!',
-    'يا لك من بطل! إجابة صحيحة!',
-    'ممتاز! هيا إلى تحد جديد!',
+    'أحسنت! أنت بطل اليوم!',
     'عبقري صغير! أحسنت!',
   ];
 
-  final List<String> tryAgain = [
+  final tryAgain = [
     'لا بأس يا بطل، حاول مرة أخرى!',
     'اقتربت! أنت تستطيع!',
-    'هيا نفكر معاً، لا تستسلم!',
+    'هيا نفكر معاً!',
     'محاولة جميلة! جرب مرة أخرى!',
     'أنا أثق بك! حاول من جديد!',
   ];
@@ -44,8 +40,8 @@ class SpeechTeacher {
     try {
       await tts.stop();
       await tts.setLanguage(language);
-      await tts.setSpeechRate(0.43);
-      await tts.setPitch(1.22);
+      await tts.setSpeechRate(0.36);
+      await tts.setPitch(1.12);
       await tts.setVolume(1.0);
       await tts.awaitSpeakCompletion(true);
       await tts.speak(text);
@@ -55,36 +51,37 @@ class SpeechTeacher {
   Future<void> sayEnglish(String text) =>
       say(text, language: 'en-US');
 
-  Future<void> sayFrench(String text) =>
-      say(text, language: 'fr-FR');
+  Future<void> pause() =>
+      Future.delayed(const Duration(milliseconds: 450));
 
   Future<void> sayPraise() async {
-    int index;
+    int i;
     do {
-      index = _random.nextInt(praise.length);
-    } while (index == _lastPraise && praise.length > 1);
-
-    _lastPraise = index;
-    await say(praise[index]);
+      i = random.nextInt(praise.length);
+    } while (i == lastPraise && praise.length > 1);
+    lastPraise = i;
+    await say(praise[i]);
   }
 
   Future<void> sayTryAgain() async {
-    int index;
+    int i;
     do {
-      index = _random.nextInt(tryAgain.length);
-    } while (index == _lastTry && tryAgain.length > 1);
-
-    _lastTry = index;
-    await say(tryAgain[index]);
+      i = random.nextInt(tryAgain.length);
+    } while (i == lastTry && tryAgain.length > 1);
+    lastTry = i;
+    await say(tryAgain[i]);
   }
 
-  Future<void> sayAnimal(
-    String arabic,
-    String english,
+  Future<void> sayAnimalArabic(String name) async {
+    await say(name);
+  }
+
+  Future<void> sayAnimalEnglish(
+    String name,
     String sentence,
   ) async {
-    await say(arabic);
-    await sayEnglish(english);
+    await sayEnglish(name);
+    await pause();
     await sayEnglish(sentence);
   }
 
@@ -94,111 +91,51 @@ class SpeechTeacher {
     String language,
   ) async {
     if (language == 'ar') {
-      await say('$letter، $word');
-    } else if (language == 'en') {
-      await sayEnglish('$letter. $word');
+      await say('$letter ... $word');
     } else {
-      await sayFrench('$letter. $word');
+      await sayEnglish('$letter ... $word');
     }
   }
 }
 
-// ====================== الحروف العربية ======================
+// ================= الحروف العربية =================
 
 const arabicLetters = [
-  ['أ', 'أسد', '🦁'],
-  ['ب', 'بيت', '🏠'],
-  ['ت', 'تمر', '🌴'],
-  ['ث', 'ثوب', '👕'],
-  ['ج', 'جمل', '🐪'],
-  ['ح', 'حليب', '🥛'],
-  ['خ', 'خبز', '🍞'],
-  ['د', 'دب', '🐻'],
-  ['ذ', 'ذهب', '✨'],
-  ['ر', 'رمان', '🍎'],
-  ['ز', 'زيتون', '🫒'],
-  ['س', 'سمكة', '🐟'],
-  ['ش', 'شمس', '☀️'],
-  ['ص', 'صقر', '🦅'],
-  ['ض', 'ضفدع', '🐸'],
-  ['ط', 'طائرة', '✈️'],
-  ['ظ', 'ظل', '🌳'],
-  ['ع', 'عنب', '🍇'],
-  ['غ', 'غيمة', '☁️'],
-  ['ف', 'فراشة', '🦋'],
-  ['ق', 'قلم', '✏️'],
-  ['ك', 'كتاب', '📘'],
-  ['ل', 'ليمون', '🍋'],
-  ['م', 'موز', '🍌'],
-  ['ن', 'نحلة', '🐝'],
-  ['ه', 'هدية', '🎁'],
-  ['و', 'وردة', '🌹'],
-  ['ي', 'يد', '✋'],
+  ['أ', 'أسد', '🦁'], ['ب', 'بيت', '🏠'],
+  ['ت', 'تمر', '🌴'], ['ث', 'ثوب', '👕'],
+  ['ج', 'جمل', '🐪'], ['ح', 'حليب', '🥛'],
+  ['خ', 'خبز', '🍞'], ['د', 'دب', '🐻'],
+  ['ذ', 'ذهب', '✨'], ['ر', 'رمان', '🍎'],
+  ['ز', 'زيتون', '🫒'], ['س', 'سمكة', '🐟'],
+  ['ش', 'شمس', '☀️'], ['ص', 'صقر', '🦅'],
+  ['ض', 'ضفدع', '🐸'], ['ط', 'طائرة', '✈️'],
+  ['ظ', 'ظل', '🌳'], ['ع', 'عنب', '🍇'],
+  ['غ', 'غيمة', '☁️'], ['ف', 'فراشة', '🦋'],
+  ['ق', 'قلم', '✏️'], ['ك', 'كتاب', '📘'],
+  ['ل', 'ليمون', '🍋'], ['م', 'موز', '🍌'],
+  ['ن', 'نحلة', '🐝'], ['ه', 'هدية', '🎁'],
+  ['و', 'وردة', '🌹'], ['ي', 'يد', '✋'],
 ];
 
-// ====================== الحروف الإنجليزية ======================
+// ================= الحروف الإنجليزية =================
 
 const englishLetters = [
-  ['A', 'Apple', '🍎'],
-  ['B', 'Ball', '⚽'],
-  ['C', 'Cat', '🐱'],
-  ['D', 'Dog', '🐶'],
-  ['E', 'Elephant', '🐘'],
-  ['F', 'Fish', '🐟'],
-  ['G', 'Goat', '🐐'],
-  ['H', 'House', '🏠'],
-  ['I', 'Ice cream', '🍦'],
-  ['J', 'Juice', '🧃'],
-  ['K', 'Kite', '🪁'],
-  ['L', 'Lion', '🦁'],
-  ['M', 'Moon', '🌙'],
-  ['N', 'Nest', '🪺'],
-  ['O', 'Orange', '🍊'],
-  ['P', 'Pencil', '✏️'],
-  ['Q', 'Queen', '👑'],
-  ['R', 'Rabbit', '🐰'],
-  ['S', 'Sun', '☀️'],
-  ['T', 'Tiger', '🐯'],
-  ['U', 'Umbrella', '☂️'],
-  ['V', 'Van', '🚐'],
-  ['W', 'Whale', '🐳'],
-  ['X', 'Xylophone', '🎵'],
-  ['Y', 'Yo-yo', '🪀'],
-  ['Z', 'Zebra', '🦓'],
+  ['A', 'Apple', '🍎'], ['B', 'Ball', '⚽'],
+  ['C', 'Cat', '🐱'], ['D', 'Dog', '🐶'],
+  ['E', 'Elephant', '🐘'], ['F', 'Fish', '🐟'],
+  ['G', 'Goat', '🐐'], ['H', 'House', '🏠'],
+  ['I', 'Ice cream', '🍦'], ['J', 'Juice', '🧃'],
+  ['K', 'Kite', '🪁'], ['L', 'Lion', '🦁'],
+  ['M', 'Moon', '🌙'], ['N', 'Nest', '🪺'],
+  ['O', 'Orange', '🍊'], ['P', 'Pencil', '✏️'],
+  ['Q', 'Queen', '👑'], ['R', 'Rabbit', '🐰'],
+  ['S', 'Sun', '☀️'], ['T', 'Tiger', '🐯'],
+  ['U', 'Umbrella', '☂️'], ['V', 'Van', '🚐'],
+  ['W', 'Whale', '🐳'], ['X', 'Xylophone', '🎵'],
+  ['Y', 'Yo-yo', '🪀'], ['Z', 'Zebra', '🦓'],
 ];
 
-// ====================== الحروف الفرنسية ======================
-
-const frenchLetters = [
-  ['A', 'Avion', '✈️'],
-  ['B', 'Ballon', '⚽'],
-  ['C', 'Chat', '🐱'],
-  ['D', 'Dé', '🎲'],
-  ['E', 'École', '🏫'],
-  ['F', 'Fleur', '🌸'],
-  ['G', 'Gâteau', '🎂'],
-  ['H', 'Hibou', '🦉'],
-  ['I', 'Igloo', '🏠'],
-  ['J', 'Jardin', '🌳'],
-  ['K', 'Kiwi', '🥝'],
-  ['L', 'Livre', '📘'],
-  ['M', 'Maison', '🏠'],
-  ['N', 'Nez', '👃'],
-  ['O', 'Orange', '🍊'],
-  ['P', 'Pomme', '🍎'],
-  ['Q', 'Quatre', '4️⃣'],
-  ['R', 'Robot', '🤖'],
-  ['S', 'Soleil', '☀️'],
-  ['T', 'Tortue', '🐢'],
-  ['U', 'Usine', '🏭'],
-  ['V', 'Vélo', '🚲'],
-  ['W', 'Wagon', '🚃'],
-  ['X', 'Xylophone', '🎵'],
-  ['Y', 'Yaourt', '🥣'],
-  ['Z', 'Zèbre', '🦓'],
-];
-
-// ====================== الحيوانات ======================
+// ================= الحيوانات =================
 
 const animals = [
   ['الأسد', 'Lion', '🦁', 'A lion is a wild mammal.'],
@@ -210,16 +147,16 @@ const animals = [
   ['الخروف', 'Sheep', '🐑', 'A sheep has wool.'],
   ['الأرنب', 'Rabbit', '🐇', 'A rabbit has long ears.'],
   ['الدلفين', 'Dolphin', '🐬', 'A dolphin lives in the sea.'],
-  ['السمكة', 'Fish', '🐠', 'A fish breathes through gills.'],
+  ['السمكة', 'Fish', '🐠', 'A fish lives in water.'],
   ['السلحفاة', 'Turtle', '🐢', 'A turtle has a hard shell.'],
   ['النسر', 'Eagle', '🦅', 'An eagle is a bird of prey.'],
   ['الببغاء', 'Parrot', '🦜', 'A parrot can imitate sounds.'],
-  ['البطريق', 'Penguin', '🐧', 'A penguin is a bird that cannot fly.'],
+  ['البطريق', 'Penguin', '🐧', 'A penguin cannot fly.'],
   ['الفراشة', 'Butterfly', '🦋', 'A butterfly has colorful wings.'],
   ['النحلة', 'Bee', '🐝', 'A bee makes honey.'],
 ];
 
-// ====================== تشغيل التطبيق ======================
+// ================= التطبيق =================
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -230,21 +167,23 @@ class MadrastiApp extends StatelessWidget {
   const MadrastiApp({super.key});
 
   @override
-  Widget build(BuildContext context) => MaterialApp(
-        debugShowCheckedModeBanner: false,
-        title: 'مدرستي الذكية',
-        theme: ThemeData(
-          useMaterial3: true,
-          colorScheme: ColorScheme.fromSeed(
-            seedColor: const Color(0xFF1769AA),
-          ),
-          scaffoldBackgroundColor: const Color(0xFFF3F7FF),
+  Widget build(BuildContext context) {
+    return MaterialApp(
+      debugShowCheckedModeBanner: false,
+      title: 'مدرستي الذكية',
+      theme: ThemeData(
+        useMaterial3: true,
+        colorScheme: ColorScheme.fromSeed(
+          seedColor: const Color(0xFF1769AA),
         ),
-        home: const HomePage(),
-      );
+        scaffoldBackgroundColor: const Color(0xFFF3F7FF),
+      ),
+      home: const HomePage(),
+    );
+  }
 }
 
-// ====================== الصفحة الرئيسية ======================
+// ================= الصفحة الرئيسية =================
 
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
@@ -270,11 +209,15 @@ class _HomePageState extends State<HomePage> {
     age = p.getInt('child_age') ?? 6;
     stars = p.getInt('stars') ?? 0;
     completed = p.getInt('completed') ?? 0;
+    sound = p.getBool('sound') ?? true;
+    speech.enabled = sound;
 
     if (mounted) setState(() => loading = false);
 
     if (childName.isEmpty && mounted) {
-      _profile(first: true);
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _profile(first: true);
+      });
     }
   }
 
@@ -309,7 +252,9 @@ class _HomePageState extends State<HomePage> {
                         ))
                     .toList(),
                 onChanged: (v) {
-                  if (v != null) refresh(() => chosenAge = v);
+                  if (v != null) {
+                    refresh(() => chosenAge = v);
+                  }
                 },
               ),
             ],
@@ -330,7 +275,6 @@ class _HomePageState extends State<HomePage> {
       age = chosenAge;
       await p.setString('child_name', childName);
       await p.setInt('child_age', age);
-
       if (mounted) setState(() {});
       await speech.say('أهلاً يا $childName! هيا نتعلم ونمرح!');
     } else if (first && mounted && childName.isEmpty) {
@@ -346,6 +290,15 @@ class _HomePageState extends State<HomePage> {
     completed++;
     await p.setInt('stars', stars);
     await p.setInt('completed', completed);
+    if (mounted) setState(() {});
+  }
+
+  Future<void> _toggleSound() async {
+    sound = !sound;
+    speech.enabled = sound;
+    final p = await SharedPreferences.getInstance();
+    await p.setBool('sound', sound);
+    if (!sound) await speech.tts.stop();
     if (mounted) setState(() {});
   }
 
@@ -420,11 +373,7 @@ class _HomePageState extends State<HomePage> {
             icon: const Icon(Icons.account_circle),
           ),
           IconButton(
-            onPressed: () {
-              setState(() => sound = !sound);
-              speech.enabled = sound;
-              if (!sound) speech.tts.stop();
-            },
+            onPressed: _toggleSound,
             icon: Icon(sound ? Icons.volume_up : Icons.volume_off),
           ),
         ],
@@ -522,7 +471,7 @@ class _Tile {
   _Tile(this.title, this.emoji, this.color, this.action);
 }
 
-// ====================== إطار الدروس ======================
+// ================= إطار الدروس =================
 
 class LessonShell extends StatelessWidget {
   final String title;
@@ -541,15 +490,12 @@ class LessonShell extends StatelessWidget {
       );
 }
 
-// ====================== دروس الحروف المنفصلة ======================
+// ================= الحروف =================
 
 class LettersPage extends StatelessWidget {
   const LettersPage({super.key});
 
-  Widget _letterGrid(
-    List<List<String>> data,
-    String language,
-  ) {
+  Widget _letterGrid(List<List<String>> data, String language) {
     return GridView.builder(
       padding: const EdgeInsets.all(12),
       itemCount: data.length,
@@ -574,21 +520,15 @@ class LettersPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => DefaultTabController(
-        length: 3,
+        length: 2,
         child: Column(
           children: [
             const Material(
               color: Colors.white,
               child: TabBar(
-                isScrollable: false,
-                labelStyle: TextStyle(
-                  fontWeight: FontWeight.bold,
-                  fontSize: 14,
-                ),
                 tabs: [
                   Tab(text: 'العربية'),
                   Tab(text: 'English'),
-                  Tab(text: 'Français'),
                 ],
               ),
             ),
@@ -597,7 +537,6 @@ class LettersPage extends StatelessWidget {
                 children: [
                   _letterGrid(arabicLetters, 'ar'),
                   _letterGrid(englishLetters, 'en'),
-                  _letterGrid(frenchLetters, 'fr'),
                 ],
               ),
             ),
@@ -606,7 +545,7 @@ class LettersPage extends StatelessWidget {
       );
 }
 
-// ====================== الأرقام ======================
+// ================= الأرقام =================
 
 class NumbersPage extends StatelessWidget {
   const NumbersPage({super.key});
@@ -642,7 +581,7 @@ class NumbersPage extends StatelessWidget {
       );
 }
 
-// ====================== الحساب ======================
+// ================= الحساب =================
 
 class MathPage extends StatefulWidget {
   final VoidCallback onCorrect;
@@ -658,6 +597,8 @@ class _MathPageState extends State<MathPage> {
 
   int a = 4, b = 3, score = 0;
   String op = '+', message = '';
+  bool answered = false;
+  int streak = 0;
 
   int get result => op == '+'
       ? a + b
@@ -681,19 +622,60 @@ class _MathPageState extends State<MathPage> {
       }
       answer.clear();
       message = '';
+      answered = false;
     });
   }
 
+  Future<void> celebrate() async {
+    if (!mounted) return;
+    showDialog<void>(
+      context: context,
+      barrierDismissible: true,
+      builder: (ctx) => AlertDialog(
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Text('🌟🎉👏', style: TextStyle(fontSize: 45)),
+            const SizedBox(height: 12),
+            Text(
+              streak >= 3 ? 'ثلاث إجابات رائعة! أنت بطل!' : 'إجابة صحيحة! أحسنت!',
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                fontSize: 22,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+            const Text('⭐ ⭐ ⭐', style: TextStyle(fontSize: 28)),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('هيا نكمل'),
+          ),
+        ],
+      ),
+    );
+    await speech.sayPraise();
+  }
+
   Future<void> check() async {
-    if (int.tryParse(answer.text) == result) {
+    if (answered) return;
+
+    if (int.tryParse(answer.text.trim()) == result) {
       setState(() {
+        answered = true;
         score++;
+        streak++;
         message = 'أحسنت! إجابة صحيحة ⭐';
       });
       widget.onCorrect();
-      await speech.sayPraise();
+      await celebrate();
     } else {
-      setState(() => message = 'حاول مرة أخرى، أنت تستطيع 💪');
+      setState(() {
+        streak = 0;
+        message = 'حاول مرة أخرى، أنت تستطيع 💪';
+      });
       await speech.sayTryAgain();
     }
   }
@@ -730,13 +712,12 @@ class _MathPageState extends State<MathPage> {
             controller: answer,
             keyboardType: TextInputType.number,
             textAlign: TextAlign.center,
-            decoration: const InputDecoration(
-              labelText: 'اكتب الإجابة',
-            ),
+            decoration: const InputDecoration(labelText: 'اكتب الإجابة'),
+            onSubmitted: (_) => check(),
           ),
           const SizedBox(height: 12),
           FilledButton(
-            onPressed: check,
+            onPressed: answered ? null : check,
             child: const Text('تحقق من الإجابة'),
           ),
           Center(
@@ -757,35 +738,92 @@ class _MathPageState extends State<MathPage> {
   }
 }
 
-// ====================== الحيوانات ======================
+// ================= الحيوانات =================
 
 class AnimalsPage extends StatelessWidget {
   const AnimalsPage({super.key});
 
+  Widget _animalGrid(BuildContext context, bool english) {
+    return GridView.builder(
+      padding: const EdgeInsets.all(12),
+      itemCount: animals.length,
+      gridDelegate:
+          const SliverGridDelegateWithFixedCrossAxisCount(
+        crossAxisCount: 2,
+        childAspectRatio: 0.95,
+        crossAxisSpacing: 10,
+        mainAxisSpacing: 10,
+      ),
+      itemBuilder: (_, i) {
+        final x = animals[i];
+        return Card(
+          color: Colors.white,
+          child: Padding(
+            padding: const EdgeInsets.all(8),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Text(x[2], style: const TextStyle(fontSize: 44)),
+                const SizedBox(height: 6),
+                Text(
+                  english ? x[1] : x[0],
+                  style: const TextStyle(
+                    fontSize: 19,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                if (english)
+                  Text(
+                    x[3],
+                    textAlign: TextAlign.center,
+                    maxLines: 3,
+                    style: const TextStyle(fontSize: 12),
+                  ),
+                const SizedBox(height: 8),
+                FilledButton.tonalIcon(
+                  onPressed: () => english
+                      ? speech.sayAnimalEnglish(x[1], x[3])
+                      : speech.sayAnimalArabic(x[0]),
+                  icon: const Icon(Icons.volume_up),
+                  label: Text(english ? 'Listen' : 'استمع'),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
   @override
-  Widget build(BuildContext context) => GridView.builder(
-        padding: const EdgeInsets.all(12),
-        itemCount: animals.length,
-        gridDelegate:
-            const SliverGridDelegateWithFixedCrossAxisCount(
-          crossAxisCount: 2,
-          childAspectRatio: 0.95,
-          crossAxisSpacing: 10,
-          mainAxisSpacing: 10,
+  Widget build(BuildContext context) => DefaultTabController(
+        length: 2,
+        child: Column(
+          children: [
+            const Material(
+              color: Colors.white,
+              child: TabBar(
+                tabs: [
+                  Tab(text: 'الحيوانات بالعربية'),
+                  Tab(text: 'Animals in English'),
+                ],
+              ),
+            ),
+            Expanded(
+              child: TabBarView(
+                children: [
+                  _animalGrid(context, false),
+                  _animalGrid(context, true),
+                ],
+              ),
+            ),
+          ],
         ),
-        itemBuilder: (_, i) {
-          final x = animals[i];
-          return _LearnCard(
-            emoji: x[2],
-            title: '${x[0]} • ${x[1]}',
-            subtitle: x[3],
-            onTap: () => speech.sayAnimal(x[0], x[1], x[3]),
-          );
-        },
       );
 }
 
-// ====================== الألوان والأشكال والفواكه ======================
+// ================= الألوان والأشكال والفواكه =================
 
 class SkillsPage extends StatelessWidget {
   final VoidCallback onCorrect;
@@ -830,6 +868,7 @@ class SkillsPage extends StatelessWidget {
             subtitle: x[2],
             onTap: () async {
               await speech.say(x[1]);
+              await speech.pause();
               await speech.sayEnglish(x[2]);
             },
           );
@@ -837,7 +876,7 @@ class SkillsPage extends StatelessWidget {
       );
 }
 
-// ====================== القيم والمهارات الحياتية ======================
+// ================= القيم والمهارات الحياتية =================
 
 class ValuesPage extends StatelessWidget {
   const ValuesPage({super.key});
@@ -854,22 +893,18 @@ class ValuesPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) => ListView(
         padding: const EdgeInsets.all(12),
-        children: lessons
-            .map(
-              (x) => Card(
-                child: ListTile(
-                  leading: Text(x[0], style: const TextStyle(fontSize: 34)),
-                  title: Text(x[1]),
-                  subtitle: Text(x[2]),
-                  onTap: () => speech.say('${x[1]}. ${x[2]}'),
-                ),
-              ),
-            )
-            .toList(),
+        children: lessons.map((x) => Card(
+          child: ListTile(
+            leading: Text(x[0], style: const TextStyle(fontSize: 34)),
+            title: Text(x[1]),
+            subtitle: Text(x[2]),
+            onTap: () => speech.say('${x[1]}. ${x[2]}'),
+          ),
+        )).toList(),
       );
 }
 
-// ====================== القصص ======================
+// ================= القصص =================
 
 class StoriesPage extends StatelessWidget {
   const StoriesPage({super.key});
@@ -884,23 +919,19 @@ class StoriesPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) => ListView(
         padding: const EdgeInsets.all(12),
-        children: stories
-            .map(
-              (s) => Card(
-                child: ListTile(
-                  leading: Text(s[0], style: const TextStyle(fontSize: 36)),
-                  title: Text(s[1]),
-                  subtitle: Text(s[2]),
-                  trailing: const Icon(Icons.volume_up),
-                  onTap: () => speech.say('${s[1]}. ${s[2]}'),
-                ),
-              ),
-            )
-            .toList(),
+        children: stories.map((s) => Card(
+          child: ListTile(
+            leading: Text(s[0], style: const TextStyle(fontSize: 36)),
+            title: Text(s[1]),
+            subtitle: Text(s[2]),
+            trailing: const Icon(Icons.volume_up),
+            onTap: () => speech.say('${s[1]}. ${s[2]}'),
+          ),
+        )).toList(),
       );
 }
 
-// ====================== لعبة الذاكرة ======================
+// ================= لعبة الذاكرة =================
 
 class MemoryPage extends StatefulWidget {
   final VoidCallback onCorrect;
@@ -961,8 +992,24 @@ class _MemoryPageState extends State<MemoryPage> {
 
         widget.onCorrect();
         await speech.sayPraise();
+
+        if (matched.length == cards.length && mounted) {
+          showDialog<void>(
+            context: context,
+            builder: (ctx) => AlertDialog(
+              title: const Text('🏆 أحسنت!'),
+              content: const Text('لقد أكملت لعبة الذاكرة! أنت بطل!'),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.pop(ctx),
+                  child: const Text('رائع!'),
+                ),
+              ],
+            ),
+          );
+        }
       } else {
-        await Future.delayed(const Duration(milliseconds: 800));
+        await Future.delayed(const Duration(milliseconds: 900));
         if (!mounted) return;
 
         setState(() {
@@ -995,9 +1042,12 @@ class _MemoryPageState extends State<MemoryPage> {
                 mainAxisSpacing: 8,
               ),
               itemBuilder: (_, i) {
-                final shown = matched.contains(i) || first == i || second == i;
+                final shown =
+                    matched.contains(i) || first == i || second == i;
                 return Card(
-                  color: shown ? Colors.lightBlue.shade50 : Colors.indigo.shade100,
+                  color: shown
+                      ? Colors.lightBlue.shade50
+                      : Colors.indigo.shade100,
                   child: InkWell(
                     onTap: () => _tap(i),
                     child: Center(
@@ -1021,7 +1071,7 @@ class _MemoryPageState extends State<MemoryPage> {
       );
 }
 
-// ====================== لوحة الإنجازات ======================
+// ================= لوحة الإنجازات =================
 
 class ProgressPage extends StatelessWidget {
   final int stars, completed;
@@ -1052,7 +1102,8 @@ class ProgressPage extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 16),
-                Text('⭐ $stars نجمة', style: const TextStyle(fontSize: 25)),
+                Text('⭐ $stars نجمة',
+                    style: const TextStyle(fontSize: 25)),
                 Text('📚 $completed إجابة صحيحة',
                     style: const TextStyle(fontSize: 20)),
                 const SizedBox(height: 12),
@@ -1067,7 +1118,7 @@ class ProgressPage extends StatelessWidget {
       );
 }
 
-// ====================== بطاقة تعليمية مشتركة ======================
+// ================= البطاقة التعليمية =================
 
 class _LearnCard extends StatelessWidget {
   final String emoji, title, subtitle;
