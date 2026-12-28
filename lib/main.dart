@@ -17,6 +17,11 @@ const List<String> allGrades = [
   'السنة الخامسة ابتدائي',
 ];
 
+int gradeIndex(String grade) {
+  final index = allGrades.indexOf(grade);
+  return index < 0 ? 0 : index;
+}
+
 String stageFor(String grade) {
   final i = allGrades.indexOf(grade);
   if (i <= 1) return 'الطور الأول';
@@ -184,6 +189,7 @@ class _MadrastiAppState extends State<MadrastiApp> {
     builder: (context, _) => MaterialApp(
       debugShowCheckedModeBanner: false,
       title: 'مدرستي الذكية',
+      builder: (context, child) => Directionality(textDirection: TextDirection.rtl, child: child ?? const SizedBox.shrink()),
       theme: ThemeData(
         useMaterial3: true,
         colorScheme: ColorScheme.fromSeed(seedColor: purple),
@@ -484,6 +490,12 @@ class _LessonPageState extends State<LessonPage> {
   final answer = TextEditingController();
   String message = '';
   @override
+  void initState() {
+    super.initState();
+    final key = '${store.grade}_${widget.subject.name}_${widget.unit.title}';
+    answer.text = store.answers[key] ?? '';
+  }
+  @override
   void dispose() { answer.dispose(); super.dispose(); }
   @override
   Widget build(BuildContext context) {
@@ -744,6 +756,15 @@ class ExperimentPage extends StatefulWidget {
 class _ExperimentPageState extends State<ExperimentPage> {
   final prediction = TextEditingController(), observation = TextEditingController(), conclusion = TextEditingController();
   @override
+  void initState() {
+    super.initState();
+    final saved = store.answers['lab_${store.grade}_${widget.experiment.$2}'] ?? '';
+    final parts = saved.split('\n');
+    if (parts.isNotEmpty) prediction.text = parts[0];
+    if (parts.length > 1) observation.text = parts[1];
+    if (parts.length > 2) conclusion.text = parts.sublist(2).join('\n');
+  }
+  @override
   void dispose() { prediction.dispose(); observation.dispose(); conclusion.dispose(); super.dispose(); }
   @override
   Widget build(BuildContext context) {
@@ -758,7 +779,7 @@ class _ExperimentPageState extends State<ExperimentPage> {
       _JournalInput(label: 'ماذا لاحظت؟', controller: observation),
       _JournalInput(label: e.$4, controller: conclusion),
       FilledButton(onPressed: () {
-        final key = 'lab_${e.$2}';
+        final key = 'lab_${store.grade}_${e.$2}';
         store.saveAnswer(key, '${prediction.text}\n${observation.text}\n${conclusion.text}');
         store.reward(key);
         ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('حُفظت صفحة دفتر المختبر ⭐')));
@@ -852,8 +873,14 @@ class _MathChallengePageState extends State<MathChallengePage> {
   late String op;
   int level = 1, solved = 0;
   String feedback = '';
+  bool questionSolved = false;
+  int get maxLevel => gradeIndex(store.grade) <= 1 ? 1 : gradeIndex(store.grade) <= 3 ? 2 : 3;
   @override
-  void initState() { super.initState(); newQuestion(); }
+  void initState() {
+    super.initState();
+    level = maxLevel;
+    newQuestion();
+  }
   @override
   void dispose() { input.dispose(); super.dispose(); }
   void newQuestion() {
@@ -867,13 +894,18 @@ class _MathChallengePageState extends State<MathChallengePage> {
     answer = op == '+' ? a + b : op == '-' ? a - b : a * b;
     input.clear();
     feedback = '';
+    questionSolved = false;
   }
   void check() {
     final v = int.tryParse(input.text.trim());
     if (v == null) { setState(() => feedback = 'اكتب عدداً صحيحاً أولاً.'); return; }
     if (v == answer) {
-      solved++;
-      store.reward('math_challenge_${level}_${DateTime.now().millisecondsSinceEpoch}');
+      if (!questionSolved) {
+        solved++;
+        questionSolved = true;
+        final questionKey = 'math_${store.grade}_${level}_${a}_${op}_${b}';
+        store.reward(questionKey);
+      }
       setState(() => feedback = 'إجابة صحيحة! أحسنت يا بطل ⭐');
     } else {
       setState(() => feedback = 'حاول مرة أخرى. راجع العملية خطوة خطوة، فأنت قادر!');
@@ -883,10 +915,10 @@ class _MathChallengePageState extends State<MathChallengePage> {
   Widget build(BuildContext context) => Scaffold(appBar: AppBar(title: const Text('تحدي الرياضيات')),
     body: ListView(padding: const EdgeInsets.all(18), children: [
       const Text('اختر مستوى التحدي', style: TextStyle(fontSize: 19, fontWeight: FontWeight.bold)),
-      SegmentedButton<int>(segments: const [
-        ButtonSegment(value: 1, label: Text('سهل')),
-        ButtonSegment(value: 2, label: Text('متوسط')),
-        ButtonSegment(value: 3, label: Text('متقدم')),
+      SegmentedButton<int>(segments: [
+        if (maxLevel >= 1) const ButtonSegment(value: 1, label: Text('سهل')),
+        if (maxLevel >= 2) const ButtonSegment(value: 2, label: Text('متوسط')),
+        if (maxLevel >= 3) const ButtonSegment(value: 3, label: Text('متقدم')),
       ], selected: {level}, onSelectionChanged: (v) => setState(() { level = v.first; newQuestion(); })),
       const SizedBox(height: 22),
       Container(padding: const EdgeInsets.all(24), decoration: BoxDecoration(
