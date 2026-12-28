@@ -1,3 +1,4 @@
+
 name: madrasti_smart
 description: تطبيق مدرستي الذكية للسنة الأولى ابتدائي
 publish_to: "none"
@@ -10,6 +11,7 @@ dependencies:
   flutter:
     sdk: flutter
   flutter_tts: ^4.2.3
+  shared_preferences: ^2.5.3
 
 dev_dependencies:
   flutter_test:
@@ -18,4 +20,3 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
-shared_preferences: ^2.5.3
