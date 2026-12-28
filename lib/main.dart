@@ -31,6 +31,7 @@ class SpeechTeacher {
 
   Future<void> sayArabic(String value) => say(value, language: 'ar-DZ');
   Future<void> sayEnglish(String value) => say(value, language: 'en-US');
+  Future<void> sayFrench(String value) => say(value, language: 'fr-FR');
   Future<void> praiseChild() => sayArabic(praise[random.nextInt(praise.length)]);
   Future<void> encourage() => sayArabic(tryAgain[random.nextInt(tryAgain.length)]);
   Future<void> stop() async { try { await tts.stop(); } catch (_) {} }
@@ -140,6 +141,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
     _homeTile('القيم والسلوك','💚',Colors.teal,()=>open(ValuesPage(onCorrect:()=>reward('values')))),
     _homeTile('لعبة الذاكرة','🧠',Colors.indigo,()=>open(MemoryPage(onCorrect:()=>reward('memory')))),
     _homeTile('مدينة المعرفة','🏙️',Colors.deepPurple,()=>open(KnowledgeCityPage(onComplete:reward))),
+    _homeTile('الأطوار والمستويات','🎓',Colors.blueGrey,()=>open(SchoolStagesPage(onComplete:reward))),
     _homeTile('إنجازاتي','🏆',Colors.amber,()=>open(ProgressPage(stars:stars,completed:completed.toList(),name:childName))),
   ]),const SizedBox(height:12),Text('أنت تستطيع تحقيق أحلامك ⭐',style:TextStyle(fontSize:17,fontWeight:FontWeight.bold,color:Colors.orange.shade800))])))])));
   Widget _homeTile(String title,String emoji,Color color,VoidCallback tap)=>InkWell(onTap:tap,borderRadius:BorderRadius.circular(20),child:Container(decoration:BoxDecoration(color:color.withOpacity(.13),borderRadius:BorderRadius.circular(20),border:Border.all(color:color.withOpacity(.35),width:2)),child:Column(mainAxisAlignment:MainAxisAlignment.center,children:[Text(emoji,style:const TextStyle(fontSize:38)),const SizedBox(height:6),Text(title,style:const TextStyle(fontWeight:FontWeight.bold,fontSize:16))])));
@@ -183,5 +185,254 @@ class KnowledgeCityPage extends StatelessWidget{final void Function(String) onCo
 
 class ScienceLabPage extends StatefulWidget{final VoidCallback onCorrect;const ScienceLabPage({super.key,required this.onCorrect});@override State<ScienceLabPage> createState()=>_ScienceLabPageState();}
 class _ScienceLabPageState extends State<ScienceLabPage>{final experiments=[['☀️','الضوء والظل','يتكوّن الظل عندما يحجب جسمٌ الضوء. جرّب وضع يدك بين المصباح والحائط.'],['🧲','المغناطيس','يجذب المغناطيس بعض المعادن مثل الحديد، لكنه لا يجذب الخشب أو الورق.'],['💧','حالات الماء','الماء سائل، وعندما يتجمد يصبح ثلجاً، وعندما يسخن كثيراً يتحول إلى بخار.'],['🌱','نمو النبات','يحتاج النبات إلى الماء والضوء والهواء لينمو بشكل جيد.'],['🌈','ألوان قوس قزح','نرى قوس قزح عندما يمر ضوء الشمس بقطرات الماء.']];@override Widget build(BuildContext context)=>LessonShell(title:'مختبر العلوم',child:ListView(padding:const EdgeInsets.all(14),children:[Container(padding:const EdgeInsets.all(18),decoration:BoxDecoration(color:Colors.cyan.shade50,borderRadius:BorderRadius.circular(20)),child:const Column(children:[Text('🔬🧪',style:TextStyle(fontSize:55)),Text('علماء صغار',style:TextStyle(fontSize:25,fontWeight:FontWeight.bold)),Text('اكتشف العالم من حولك بأمان!')])),const SizedBox(height:12),...experiments.map((e)=>Card(child:ExpansionTile(leading:Text(e[0],style:const TextStyle(fontSize:30)),title:Text(e[1],style:const TextStyle(fontWeight:FontWeight.bold)),children:[Padding(padding:const EdgeInsets.all(16),child:Text(e[2],style:const TextStyle(fontSize:17))),Align(alignment:Alignment.centerRight,child:TextButton.icon(onPressed:(){speech.sayArabic('${e[1]}. ${e[2]}');widget.onCorrect();},icon:const Icon(Icons.volume_up),label:const Text('استمع وتعلم')))]))),const SizedBox(height:12),const Text('⚠️ تنبيه: نفّذ التجارب البسيطة فقط مع إشراف شخص بالغ، ولا تلمس الكهرباء أو المواد الساخنة أو أي مواد مجهولة.') ]));}
+
+
+// -----------------------------------------------------------------------------
+// المسار الدراسي: الطور الأول (1-2)، الطور الثاني (3-4)، الطور الثالث (5).
+// المحتوى المرفق نماذج تأسيسية منظمة حسب المستوى، ويمكن توسيعه بوحدات المنهاج.
+// -----------------------------------------------------------------------------
+
+class SchoolStagesPage extends StatelessWidget {
+  final void Function(String) onComplete;
+  const SchoolStagesPage({super.key, required this.onComplete});
+
+  @override
+  Widget build(BuildContext context) => LessonShell(
+    title: 'الأطوار التعليمية',
+    child: ListView(
+      padding: const EdgeInsets.all(16),
+      children: [
+        const Padding(
+          padding: EdgeInsets.only(bottom: 14),
+          child: Text(
+            'اختر الطور ثم السنة الدراسية لعرض المواد والدروس المناسبة. هذه وحدات تأسيسية قابلة للتوسعة وفق الكتاب المدرسي وتدرج الأستاذ.',
+            textAlign: TextAlign.center,
+            style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
+          ),
+        ),
+        _StageCard(
+          emoji: '🌱', title: 'الطور الأول', subtitle: 'السنة الأولى والثانية ابتدائي',
+          color: Colors.green, grades: const [1, 2], onComplete: onComplete,
+        ),
+        _StageCard(
+          emoji: '📘', title: 'الطور الثاني', subtitle: 'السنة الثالثة والرابعة ابتدائي',
+          color: Colors.blue, grades: const [3, 4], onComplete: onComplete,
+        ),
+        _StageCard(
+          emoji: '🎓', title: 'الطور الثالث', subtitle: 'السنة الخامسة ابتدائي',
+          color: Colors.deepOrange, grades: const [5], onComplete: onComplete,
+        ),
+      ],
+    ),
+  );
+}
+
+class _StageCard extends StatelessWidget {
+  final String emoji, title, subtitle;
+  final Color color;
+  final List<int> grades;
+  final void Function(String) onComplete;
+  const _StageCard({required this.emoji, required this.title, required this.subtitle,
+    required this.color, required this.grades, required this.onComplete});
+
+  @override
+  Widget build(BuildContext context) => Card(
+    color: color.withOpacity(.09),
+    margin: const EdgeInsets.only(bottom: 14),
+    child: Padding(
+      padding: const EdgeInsets.all(14),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Row(children: [Text(emoji, style: const TextStyle(fontSize: 38)), const SizedBox(width: 12),
+          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(title, style: const TextStyle(fontSize: 21, fontWeight: FontWeight.bold)),
+            Text(subtitle),
+          ]))]),
+        const SizedBox(height: 12),
+        Wrap(spacing: 8, runSpacing: 8, children: grades.map((grade) => FilledButton.tonal(
+          onPressed: () => Navigator.push(context, MaterialPageRoute(
+            builder: (_) => GradeSubjectsPage(grade: grade, onComplete: onComplete))),
+          child: Text('السنة $grade ابتدائي'),
+        )).toList()),
+      ]),
+    ),
+  );
+}
+
+class SchoolSubject {
+  final String name, emoji, language;
+  final List<SchoolLesson> lessons;
+  const SchoolSubject(this.name, this.emoji, this.language, this.lessons);
+}
+
+class SchoolLesson {
+  final String title, body;
+  const SchoolLesson(this.title, this.body);
+}
+
+List<SchoolSubject> subjectsForGrade(int grade) {
+  final subjects = <SchoolSubject>[
+    SchoolSubject('اللغة العربية', '📖', 'ar', [
+      SchoolLesson('القراءة والفهم', grade <= 2
+        ? 'أقرأ الكلمات والجمل قراءة واضحة، وأفهم معناها، ثم أجيب عن أسئلة بسيطة حول النص.'
+        : 'أقرأ النص قراءة سليمة، أحدد فكرته العامة وأستخرج المعلومات والشخصيات والأحداث.'),
+      SchoolLesson('القواعد والتراكيب', grade <= 2
+        ? 'أتعرف الجملة والكلمة والحرف، وأرتب الكلمات لتكوين جملة مفيدة.'
+        : 'أتعرف أنواع الكلمات وأوظف التراكيب وعلامات الترقيم في جمل صحيحة.'),
+      SchoolLesson('التعبير الكتابي', 'أكتب جملاً مترابطة، وأصف صورة أو حدثاً، وأراجع الإملاء والخط.'),
+    ]),
+    SchoolSubject('الرياضيات', '➗', 'ar', [
+      SchoolLesson('الأعداد والحساب', grade == 1 ? 'أقرأ الأعداد وأكتبها وأقارن بينها، وأتعلم الجمع والطرح باستعمال أشياء محسوسة.'
+        : grade == 2 ? 'أرتب الأعداد وأقارنها وأتدرب على الجمع والطرح في وضعيات بسيطة.'
+        : 'أقرأ الأعداد وأفككها وأقارنها، وأوظف العمليات الأربع في مسائل من الحياة اليومية.'),
+      SchoolLesson('الهندسة والقياس', 'أتعرف الأشكال الهندسية وأقيس الأطوال وأستعمل الوحدات المناسبة حسب المستوى.'),
+      SchoolLesson('حل المشكلات', 'أقرأ المسألة جيداً، أحدد المعطيات والمطلوب، أختار العملية المناسبة ثم أتحقق من النتيجة.'),
+    ]),
+    SchoolSubject('التربية الإسلامية', '🕌', 'ar', [
+      SchoolLesson('الأخلاق والآداب', 'أتعلم الصدق والأمانة والاحترام وبر الوالدين ومساعدة الآخرين.'),
+      SchoolLesson('العبادات', 'أتعرف مبادئ الطهارة والصلاة والصوم بما يناسب سني ومستواي الدراسي.'),
+      SchoolLesson('السيرة والقيم', 'أتعرف مواقف من السيرة النبوية وأستخلص منها الرحمة والتعاون وحسن المعاملة.'),
+    ]),
+    SchoolSubject('التربية العلمية والتكنولوجية', '🔬', 'ar', [
+      SchoolLesson('الكائنات الحية', 'ألاحظ النباتات والحيوانات وأتعرف حاجاتها وطرق المحافظة على البيئة.'),
+      SchoolLesson('المادة والظواهر', 'ألاحظ الماء والهواء والضوء والحرارة، وأصف التغيرات البسيطة من حولي.'),
+      SchoolLesson('الصحة والسلامة', 'أتعلم قواعد النظافة والغذاء المتوازن والسلامة في البيت والمدرسة.'),
+    ]),
+    SchoolSubject('التربية المدنية', '🤝', 'ar', [
+      SchoolLesson('الحياة في الجماعة', 'أحترم زملائي وأتعاون معهم وألتزم بقواعد القسم والمدرسة.'),
+      SchoolLesson('الحقوق والواجبات', 'أتعرف حقوق الطفل وواجباته وأحافظ على الممتلكات العامة.'),
+    ]),
+    SchoolSubject('التربية الفنية', '🎨', 'ar', [
+      SchoolLesson('الرسم والألوان', 'أستعمل الخطوط والأشكال والألوان للتعبير عن فكرة أو منظر.'),
+      SchoolLesson('الأعمال اليدوية', 'أنجز عملاً فنياً بسيطاً باستعمال الورق والأدوات الآمنة.'),
+    ]),
+    SchoolSubject('التربية البدنية', '⚽', 'ar', [
+      SchoolLesson('الحركة والتوازن', 'أمارس الجري والقفز والتوازن وأحترم قواعد اللعب والعمل الجماعي.'),
+    ]),
+  ];
+
+  if (grade >= 3) {
+    subjects.addAll([
+      SchoolSubject('اللغة الفرنسية', '🇫🇷', 'fr', [
+        SchoolLesson('Saluer et se présenter', 'Bonjour ! Je m’appelle Lina. J’ai neuf ans. Comment tu t’appelles ?'),
+        SchoolLesson('Les nombres et les couleurs', 'Un, deux, trois, quatre, cinq. Rouge, bleu, jaune et vert.'),
+        SchoolLesson('La famille et l’école', 'Voici ma famille. À l’école, je lis, j’écris et je joue avec mes amis.'),
+      ]),
+      SchoolSubject('اللغة الإنجليزية', '🇬🇧', 'en', [
+        SchoolLesson('Greetings', 'Hello! Good morning! My name is Adam. How are you? I am fine, thank you.'),
+        SchoolLesson('Numbers and colours', 'One, two, three, four, five. Red, blue, yellow and green.'),
+        SchoolLesson('Family and school', 'This is my family. I go to school. I read, write and play.'),
+      ]),
+    ]);
+  }
+  if (grade >= 3) {
+    subjects.addAll([
+      SchoolSubject('التاريخ', '🏺', 'ar', [
+        SchoolLesson('الزمن والتاريخ', 'أتعرف تعاقب الأحداث وأستعمل مفاهيم الأمس واليوم والغد والخط الزمني.'),
+        SchoolLesson('تاريخ الجزائر', 'أتعرف محطات وشخصيات من تاريخ الجزائر وأهمية المحافظة على الذاكرة الوطنية.'),
+      ]),
+      SchoolSubject('الجغرافيا', '🗺️', 'ar', [
+        SchoolLesson('المكان والخريطة', 'أتعرف الاتجاهات وأقرأ رموزاً بسيطة على الخريطة.'),
+        SchoolLesson('الجزائر ومظاهرها', 'أتعرف تنوع التضاريس والمناخ والموارد في الجزائر.'),
+      ]),
+    ]);
+  }
+  return subjects;
+}
+
+class GradeSubjectsPage extends StatelessWidget {
+  final int grade;
+  final void Function(String) onComplete;
+  const GradeSubjectsPage({super.key, required this.grade, required this.onComplete});
+
+  @override
+  Widget build(BuildContext context) {
+    final subjects = subjectsForGrade(grade);
+    return LessonShell(
+      title: 'السنة $grade ابتدائي',
+      child: ListView.builder(
+        padding: const EdgeInsets.all(12), itemCount: subjects.length,
+        itemBuilder: (context, index) {
+          final subject = subjects[index];
+          return Card(child: ListTile(
+            contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+            leading: Text(subject.emoji, style: const TextStyle(fontSize: 32)),
+            title: Text(subject.name, style: const TextStyle(fontWeight: FontWeight.bold)),
+            subtitle: Text('${subject.lessons.length} وحدات تعليمية'),
+            trailing: const Icon(Icons.arrow_forward_ios, size: 17),
+            onTap: () => Navigator.push(context, MaterialPageRoute(
+              builder: (_) => SubjectLessonsPage(grade: grade, subject: subject,
+                onComplete: () => onComplete('grade_${grade}_${subject.name}')))),
+          ));
+        },
+      ),
+    );
+  }
+}
+
+class SubjectLessonsPage extends StatelessWidget {
+  final int grade;
+  final SchoolSubject subject;
+  final VoidCallback onComplete;
+  const SubjectLessonsPage({super.key, required this.grade, required this.subject, required this.onComplete});
+
+  @override
+  Widget build(BuildContext context) => LessonShell(
+    title: subject.name,
+    child: ListView(
+      padding: const EdgeInsets.all(12),
+      children: [
+        Card(color: Colors.lightBlue.shade50, child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Text('السنة $grade ابتدائي • ${subject.name}',
+            textAlign: TextAlign.center,
+            style: const TextStyle(fontSize: 19, fontWeight: FontWeight.bold)),
+        )),
+        ...subject.lessons.map((lesson) => Card(child: ListTile(
+          leading: const Icon(Icons.menu_book, color: Colors.deepPurple),
+          title: Text(lesson.title, style: const TextStyle(fontWeight: FontWeight.bold)),
+          subtitle: const Text('اضغط لفتح الدرس والتعلم'),
+          trailing: const Icon(Icons.chevron_right),
+          onTap: () {
+            onComplete();
+            Navigator.push(context, MaterialPageRoute(builder: (_) =>
+              SchoolLessonPage(subject: subject, lesson: lesson)));
+          },
+        ))),
+      ],
+    ),
+  );
+}
+
+class SchoolLessonPage extends StatelessWidget {
+  final SchoolSubject subject;
+  final SchoolLesson lesson;
+  const SchoolLessonPage({super.key, required this.subject, required this.lesson});
+
+  Future<void> _read() {
+    if (subject.language == 'fr') return speech.sayFrench('${lesson.title}. ${lesson.body}');
+    if (subject.language == 'en') return speech.sayEnglish('${lesson.title}. ${lesson.body}');
+    return speech.sayArabic('${lesson.title}. ${lesson.body}');
+  }
+
+  @override
+  Widget build(BuildContext context) => LessonShell(
+    title: lesson.title,
+    child: Center(child: SingleChildScrollView(padding: const EdgeInsets.all(22), child: Column(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        Text(subject.emoji, style: const TextStyle(fontSize: 72)),
+        const SizedBox(height: 16),
+        Text(lesson.title, textAlign: TextAlign.center,
+          style: const TextStyle(fontSize: 25, fontWeight: FontWeight.bold)),
+        const SizedBox(height: 20),
+        Text(lesson.body, textAlign: TextAlign.center,
+          style: const TextStyle(fontSize: 21, height: 1.8)),
+        const SizedBox(height: 26),
+        FilledButton.icon(onPressed: _read,
+          icon: const Icon(Icons.volume_up), label: const Text('استمع إلى الدرس')),
+      ],
+    ))),
+  );
+}
 
 class _LearnCard extends StatelessWidget{final String emoji,title,subtitle;final VoidCallback onTap;const _LearnCard({required this.emoji,required this.title,required this.subtitle,required this.onTap});@override Widget build(BuildContext context)=>InkWell(onTap:onTap,borderRadius:BorderRadius.circular(18),child:Container(padding:const EdgeInsets.all(10),decoration:BoxDecoration(color:Colors.white,borderRadius:BorderRadius.circular(18),border:Border.all(color:Colors.orange.shade100,width:2),boxShadow:[BoxShadow(color:Colors.black.withOpacity(.04),blurRadius:5,offset:const Offset(0,3))]),child:Column(mainAxisAlignment:MainAxisAlignment.center,children:[Text(emoji,style:const TextStyle(fontSize:38)),const SizedBox(height:5),Text(title,textAlign:TextAlign.center,style:const TextStyle(fontWeight:FontWeight.bold,fontSize:18)),Text(subtitle,textAlign:TextAlign.center,style:TextStyle(color:Colors.grey.shade700))])));}
