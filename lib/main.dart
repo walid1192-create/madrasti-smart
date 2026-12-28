@@ -1,3 +1,4 @@
+
 import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -9,6 +10,7 @@ final SpeechTeacher speech = SpeechTeacher();
 class SpeechTeacher {
   final FlutterTts tts = FlutterTts();
   bool enabled = true;
+
   Future<void> say(String text, {bool english = false}) async {
     if (!enabled || text.trim().isEmpty) return;
     try {
@@ -16,8 +18,15 @@ class SpeechTeacher {
       await tts.setLanguage(english ? 'en-US' : 'ar');
       await tts.setSpeechRate(0.40);
       await tts.setPitch(1.18);
+      await tts.awaitSpeakCompletion(true);
       await tts.speak(text);
     } catch (_) {}
+  }
+
+  Future<void> sayAnimal(String arabic, String english, String sentence) async {
+    await say(arabic);
+    await say(english, english: true);
+    await say(sentence, english: true);
   }
 }
 
@@ -28,58 +37,75 @@ Future<void> main() async {
 
 class MadrastiApp extends StatelessWidget {
   const MadrastiApp({super.key});
+
   @override
   Widget build(BuildContext context) => MaterialApp(
-    debugShowCheckedModeBanner: false,
-    title: 'مدرستي الذكية',
-    theme: ThemeData(
-      useMaterial3: true,
-      colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF1769AA)),
-      scaffoldBackgroundColor: const Color(0xFFF3F7FF),
-      cardTheme: CardThemeData(elevation: 2, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22))),
-    ),
-    home: const HomePage(),
-  );
+        debugShowCheckedModeBanner: false,
+        title: 'مدرستي الذكية',
+        theme: ThemeData(
+          useMaterial3: true,
+          colorScheme: ColorScheme.fromSeed(
+            seedColor: const Color(0xFF1769AA),
+          ),
+          scaffoldBackgroundColor: const Color(0xFFF3F7FF),
+        ),
+        home: const HomePage(),
+      );
 }
 
 const letters = [
-  ['أ','A','أسد','Lion','🦁'], ['ب','B','بطة','Ball','🦆'],
-  ['ت','T','تفاحة','Apple','🍎'], ['ث','Th','ثعلب','Fox','🦊'],
-  ['ج','J','جمل','Camel','🐪'], ['ح','H','حصان','Horse','🐎'],
-  ['خ','Kh','خروف','Sheep','🐑'], ['د','D','دب','Bear','🐻'],
-  ['ذ','Dh','ذرة','Corn','🌽'], ['ر','R','رمان','Pomegranate','🍎'],
-  ['ز','Z','زهرة','Flower','🌼'], ['س','S','سمكة','Fish','🐟'],
-  ['ش','Sh','شمس','Sun','☀️'], ['ص','S','صقر','Falcon','🦅'],
-  ['ض','D','ضفدع','Frog','🐸'], ['ط','T','طائرة','Airplane','✈️'],
-  ['ظ','Z','ظبي','Gazelle','🦌'], ['ع','A','عنب','Grapes','🍇'],
-  ['غ','Gh','غزال','Gazelle','🦌'], ['ف','F','فراشة','Butterfly','🦋'],
-  ['ق','Q','قمر','Moon','🌙'], ['ك','K','كتاب','Book','📘'],
-  ['ل','L','ليمون','Lemon','🍋'], ['م','M','موز','Banana','🍌'],
-  ['ن','N','نحلة','Bee','🐝'], ['ه','H','هلال','Crescent','🌙'],
-  ['و','W','وردة','Rose','🌹'], ['ي','Y','يد','Hand','✋'],
+  ['أ', 'A', 'أسد', 'Lion', '🦁'],
+  ['ب', 'B', 'بطة', 'Ball', '🦆'],
+  ['ت', 'T', 'تفاحة', 'Apple', '🍎'],
+  ['ث', 'Th', 'ثعلب', 'Fox', '🦊'],
+  ['ج', 'J', 'جمل', 'Camel', '🐪'],
+  ['ح', 'H', 'حصان', 'Horse', '🐎'],
+  ['خ', 'Kh', 'خروف', 'Sheep', '🐑'],
+  ['د', 'D', 'دب', 'Bear', '🐻'],
+  ['ذ', 'Dh', 'ذرة', 'Corn', '🌽'],
+  ['ر', 'R', 'رمان', 'Pomegranate', '🍎'],
+  ['ز', 'Z', 'زهرة', 'Flower', '🌼'],
+  ['س', 'S', 'سمكة', 'Fish', '🐟'],
+  ['ش', 'Sh', 'شمس', 'Sun', '☀️'],
+  ['ص', 'S', 'صقر', 'Falcon', '🦅'],
+  ['ض', 'D', 'ضفدع', 'Frog', '🐸'],
+  ['ط', 'T', 'طائرة', 'Airplane', '✈️'],
+  ['ظ', 'Z', 'ظبي', 'Gazelle', '🦌'],
+  ['ع', 'A', 'عنب', 'Grapes', '🍇'],
+  ['غ', 'Gh', 'غزال', 'Gazelle', '🦌'],
+  ['ف', 'F', 'فراشة', 'Butterfly', '🦋'],
+  ['ق', 'Q', 'قمر', 'Moon', '🌙'],
+  ['ك', 'K', 'كتاب', 'Book', '📘'],
+  ['ل', 'L', 'ليمون', 'Lemon', '🍋'],
+  ['م', 'M', 'موز', 'Banana', '🍌'],
+  ['ن', 'N', 'نحلة', 'Bee', '🐝'],
+  ['ه', 'H', 'هلال', 'Crescent', '🌙'],
+  ['و', 'W', 'وردة', 'Rose', '🌹'],
+  ['ي', 'Y', 'يد', 'Hand', '✋'],
 ];
 
 const animals = [
-  ['الأسد','Lion','🦁','A lion is a wild mammal.'],
-  ['الفيل','Elephant','🐘','An elephant is a large mammal.'],
-  ['الزرافة','Giraffe','🦒','A giraffe has a long neck.'],
-  ['القرد','Monkey','🐒','A monkey can climb trees.'],
-  ['الحصان','Horse','🐎','A horse can run fast.'],
-  ['البقرة','Cow','🐄','A cow gives us milk.'],
-  ['الخروف','Sheep','🐑','A sheep has wool.'],
-  ['الأرنب','Rabbit','🐇','A rabbit has long ears.'],
-  ['الدلفين','Dolphin','🐬','A dolphin lives in the sea.'],
-  ['السمكة','Fish','🐠','A fish breathes through gills.'],
-  ['السلحفاة','Turtle','🐢','A turtle has a hard shell.'],
-  ['النسر','Eagle','🦅','An eagle is a bird of prey.'],
-  ['الببغاء','Parrot','🦜','A parrot can imitate sounds.'],
-  ['البطريق','Penguin','🐧','A penguin is a bird that cannot fly.'],
-  ['الفراشة','Butterfly','🦋','A butterfly has colorful wings.'],
-  ['النحلة','Bee','🐝','A bee makes honey.'],
+  ['الأسد', 'Lion', '🦁', 'A lion is a wild mammal.'],
+  ['الفيل', 'Elephant', '🐘', 'An elephant is a large mammal.'],
+  ['الزرافة', 'Giraffe', '🦒', 'A giraffe has a long neck.'],
+  ['القرد', 'Monkey', '🐒', 'A monkey can climb trees.'],
+  ['الحصان', 'Horse', '🐎', 'A horse can run fast.'],
+  ['البقرة', 'Cow', '🐄', 'A cow gives us milk.'],
+  ['الخروف', 'Sheep', '🐑', 'A sheep has wool.'],
+  ['الأرنب', 'Rabbit', '🐇', 'A rabbit has long ears.'],
+  ['الدلفين', 'Dolphin', '🐬', 'A dolphin lives in the sea.'],
+  ['السمكة', 'Fish', '🐠', 'A fish breathes through gills.'],
+  ['السلحفاة', 'Turtle', '🐢', 'A turtle has a hard shell.'],
+  ['النسر', 'Eagle', '🦅', 'An eagle is a bird of prey.'],
+  ['الببغاء', 'Parrot', '🦜', 'A parrot can imitate sounds.'],
+  ['البطريق', 'Penguin', '🐧', 'A penguin is a bird that cannot fly.'],
+  ['الفراشة', 'Butterfly', '🦋', 'A butterfly has colorful wings.'],
+  ['النحلة', 'Bee', '🐝', 'A bee makes honey.'],
 ];
 
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
+
   @override
   State<HomePage> createState() => _HomePageState();
 }
@@ -101,56 +127,104 @@ class _HomePageState extends State<HomePage> {
     age = p.getInt('child_age') ?? 6;
     stars = p.getInt('stars') ?? 0;
     completed = p.getInt('completed') ?? 0;
+
     if (mounted) setState(() => loading = false);
-    if (childName.isEmpty && mounted) _profile(first: true);
+
+    if (childName.isEmpty && mounted) {
+      _profile(first: true);
+    }
   }
 
   Future<void> _profile({bool first = false}) async {
     final name = TextEditingController(text: childName);
     int chosenAge = age;
+
     final result = await showDialog<bool>(
       context: context,
       barrierDismissible: !first,
-      builder: (ctx) => StatefulBuilder(builder: (ctx, refresh) => AlertDialog(
-        title: const Text('لنتعرف عليك! 👋', textAlign: TextAlign.center),
-        content: Column(mainAxisSize: MainAxisSize.min, children: [
-          TextField(controller: name, textAlign: TextAlign.center, decoration: const InputDecoration(labelText: 'اسم الطفل')),
-          const SizedBox(height: 12),
-          DropdownButton<int>(value: chosenAge, isExpanded: true,
-            items: List.generate(8, (i) => i + 5).map((v) => DropdownMenuItem(value: v, child: Text('$v سنوات'))).toList(),
-            onChanged: (v) { if (v != null) refresh(() => chosenAge = v); }),
-        ]),
-        actions: [FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('حفظ'))],
-      )),
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, refresh) => AlertDialog(
+          title: const Text('لنتعرف عليك! 👋'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextField(
+                controller: name,
+                textAlign: TextAlign.center,
+                decoration: const InputDecoration(
+                  labelText: 'اسم الطفل',
+                ),
+              ),
+              const SizedBox(height: 12),
+              DropdownButton<int>(
+                value: chosenAge,
+                isExpanded: true,
+                items: List.generate(8, (i) => i + 5)
+                    .map((v) => DropdownMenuItem(
+                          value: v,
+                          child: Text('$v سنوات'),
+                        ))
+                    .toList(),
+                onChanged: (v) {
+                  if (v != null) refresh(() => chosenAge = v);
+                },
+              ),
+            ],
+          ),
+          actions: [
+            FilledButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              child: const Text('حفظ'),
+            ),
+          ],
+        ),
+      ),
     );
+
     if (result == true && name.text.trim().isNotEmpty) {
       final p = await SharedPreferences.getInstance();
-      childName = name.text.trim(); age = chosenAge;
-      await p.setString('child_name', childName); await p.setInt('child_age', age);
+      childName = name.text.trim();
+      age = chosenAge;
+      await p.setString('child_name', childName);
+      await p.setInt('child_age', age);
+
       if (mounted) setState(() {});
-      speech.say('أهلاً يا $childName! هيا نتعلم ونمرح');
+      await speech.say('أهلاً يا $childName! هيا نتعلم ونمرح');
     } else if (first && mounted && childName.isEmpty) {
       await _profile(first: true);
     }
+
     name.dispose();
   }
 
   Future<void> _reward() async {
     final p = await SharedPreferences.getInstance();
-    stars++; completed++;
-    await p.setInt('stars', stars); await p.setInt('completed', completed);
+    stars++;
+    completed++;
+    await p.setInt('stars', stars);
+    await p.setInt('completed', completed);
     if (mounted) setState(() {});
   }
 
   Future<void> _exit() async {
-    final ok = await showDialog<bool>(context: context, builder: (ctx) => AlertDialog(
-      title: const Text('هل تريد الخروج؟'),
-      content: const Text('سنراك قريباً يا بطل! 🌟'),
-      actions: [
-        TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('البقاء')),
-        FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('خروج')),
-      ],
-    ));
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('هل تريد الخروج؟'),
+        content: const Text('سنراك قريباً يا بطل! 🌟'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('البقاء'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('خروج'),
+          ),
+        ],
+      ),
+    );
+
     if (ok == true) {
       await speech.tts.stop();
       await SystemNavigator.pop();
@@ -158,213 +232,810 @@ class _HomePageState extends State<HomePage> {
   }
 
   void _open(String title, Widget page) {
-    Navigator.push(context, MaterialPageRoute(builder: (_) => LessonShell(title: title, child: page)));
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => LessonShell(title: title, child: page),
+      ),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     final tiles = <_Tile>[
-      _Tile('الحروف العربية والإنجليزية','🔤',const Color(0xFFE3F2FD),() => _open('الحروف', LettersPage(onCorrect: _reward))),
-      _Tile('الأرقام من 0 إلى 100','🔢',const Color(0xFFFFF3E0),() => _open('الأرقام', NumbersPage())),
-      _Tile('الحساب والألعاب','➕',const Color(0xFFE8F5E9),() => _open('الحساب', MathPage(onCorrect: _reward))),
-      _Tile('عالم الحيوانات','🐾',const Color(0xFFF3E5F5),() => _open('الحيوانات', AnimalsPage())),
-      _Tile('الألوان والأشكال والفواكه','🎨',const Color(0xFFFFEBEE),() => _open('الألوان والأشكال', SkillsPage(onCorrect: _reward))),
-      _Tile('النظافة والسلامة والآداب','🧼',const Color(0xFFE0F7FA),() => _open('حياتي الجميلة', ValuesPage())),
-      _Tile('قصص مصورة','📖',const Color(0xFFFFF8E1),() => _open('قصص صغيرة', StoriesPage())),
-      _Tile('الذاكرة والتركيز','🧠',const Color(0xFFEDE7F6),() => _open('لعبة الذاكرة', MemoryPage(onCorrect: _reward))),
-      _Tile('إنجازاتي ومتابعة الأولياء','🏆',const Color(0xFFE8EAF6),() => _open('لوحة الإنجازات', ProgressPage(stars: stars, completed: completed, name: childName))),
+      _Tile(
+        'الحروف العربية والإنجليزية',
+        '🔤',
+        const Color(0xFFE3F2FD),
+        () => _open('الحروف', LettersPage(onCorrect: _reward)),
+      ),
+      _Tile(
+        'الأرقام من 0 إلى 100',
+        '🔢',
+        const Color(0xFFFFF3E0),
+        () => _open('الأرقام', const NumbersPage()),
+      ),
+      _Tile(
+        'الحساب والألعاب',
+        '➕',
+        const Color(0xFFE8F5E9),
+        () => _open('الحساب', MathPage(onCorrect: _reward)),
+      ),
+      _Tile(
+        'عالم الحيوانات',
+        '🐾',
+        const Color(0xFFF3E5F5),
+        () => _open('الحيوانات', const AnimalsPage()),
+      ),
+      _Tile(
+        'الألوان والأشكال والفواكه',
+        '🎨',
+        const Color(0xFFFFEBEE),
+        () => _open(
+          'الألوان والأشكال',
+          SkillsPage(onCorrect: _reward),
+        ),
+      ),
+      _Tile(
+        'النظافة والسلامة والآداب',
+        '🧼',
+        const Color(0xFFE0F7FA),
+        () => _open('حياتي الجميلة', const ValuesPage()),
+      ),
+      _Tile(
+        'قصص مصورة',
+        '📖',
+        const Color(0xFFFFF8E1),
+        () => _open('قصص صغيرة', const StoriesPage()),
+      ),
+      _Tile(
+        'الذاكرة والتركيز',
+        '🧠',
+        const Color(0xFFEDE7F6),
+        () => _open('لعبة الذاكرة', MemoryPage(onCorrect: _reward)),
+      ),
+      _Tile(
+        'إنجازاتي ومتابعة الأولياء',
+        '🏆',
+        const Color(0xFFE8EAF6),
+        () => _open(
+          'لوحة الإنجازات',
+          ProgressPage(
+            stars: stars,
+            completed: completed,
+            name: childName,
+          ),
+        ),
+      ),
     ];
-    return Directionality(textDirection: english ? TextDirection.ltr : TextDirection.rtl,
+
+    return Directionality(
+      textDirection: english ? TextDirection.ltr : TextDirection.rtl,
       child: Scaffold(
         appBar: AppBar(
-          title: const Text('🎓 مدرستي الذكية', style: TextStyle(fontWeight: FontWeight.bold)),
+          title: const Text('🎓 مدرستي الذكية'),
           centerTitle: true,
           actions: [
-            IconButton(tooltip:'الملف الشخصي', onPressed: () => _profile(), icon: const Icon(Icons.account_circle)),
-            IconButton(tooltip:'الصوت', onPressed: () { setState(() => sound = !sound); speech.enabled = sound; if (!sound) speech.tts.stop(); }, icon: Icon(sound ? Icons.volume_up : Icons.volume_off)),
-            IconButton(tooltip:'English', onPressed: () => setState(() => english = !english), icon: const Icon(Icons.language)),
+            IconButton(
+              onPressed: () => _profile(),
+              icon: const Icon(Icons.account_circle),
+            ),
+            IconButton(
+              onPressed: () {
+                setState(() => sound = !sound);
+                speech.enabled = sound;
+                if (!sound) speech.tts.stop();
+              },
+              icon: Icon(sound ? Icons.volume_up : Icons.volume_off),
+            ),
+            IconButton(
+              onPressed: () => setState(() => english = !english),
+              icon: const Icon(Icons.language),
+            ),
           ],
         ),
-        body: loading ? const Center(child:CircularProgressIndicator()) : Column(children: [
-          Container(
-            margin: const EdgeInsets.all(12), padding: const EdgeInsets.all(16), width: double.infinity,
-            decoration: BoxDecoration(gradient: const LinearGradient(colors:[Color(0xFFB3E5FC),Color(0xFFFFE0B2)]), borderRadius: BorderRadius.circular(24)),
-            child: Column(children: [
-              const Text('🌈 📚 ✏️ ⭐', style: TextStyle(fontSize: 32)),
-              Text(childName.isEmpty ? 'مرحباً بك في مدرستي الذكية!' : 'مرحباً يا $childName! هيا نتعلم ونلعب!',
-                textAlign: TextAlign.center, style: const TextStyle(fontSize: 20,fontWeight: FontWeight.bold)),
-              Text('العمر: $age سنوات     ⭐ $stars نجمة', style: const TextStyle(fontSize: 16)),
-            ]),
-          ),
-          Expanded(child: GridView.builder(padding: const EdgeInsets.fromLTRB(12,0,12,12), itemCount: tiles.length,
-            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount:2, childAspectRatio:1.13,crossAxisSpacing:10,mainAxisSpacing:10),
-            itemBuilder: (_,i) => Card(color:tiles[i].color, child: InkWell(borderRadius:BorderRadius.circular(22),onTap:tiles[i].action,
-              child: Padding(padding:const EdgeInsets.all(8), child: Column(mainAxisAlignment:MainAxisAlignment.center,children:[
-                Text(tiles[i].emoji,style:const TextStyle(fontSize:42)),
-                const SizedBox(height:8),
-                Text(tiles[i].title,textAlign:TextAlign.center,style:const TextStyle(fontSize:16,fontWeight:FontWeight.bold)),
-              ])))))),
-        ]),
-        floatingActionButton: FloatingActionButton.extended(onPressed:_exit, icon:const Icon(Icons.exit_to_app), label:const Text('خروج'), backgroundColor:const Color(0xFFFFCDD2)),
+        body: loading
+            ? const Center(child: CircularProgressIndicator())
+            : Column(
+                children: [
+                  Container(
+                    margin: const EdgeInsets.all(12),
+                    padding: const EdgeInsets.all(16),
+                    width: double.infinity,
+                    decoration: BoxDecoration(
+                      gradient: const LinearGradient(
+                        colors: [
+                          Color(0xFFB3E5FC),
+                          Color(0xFFFFE0B2),
+                        ],
+                      ),
+                      borderRadius: BorderRadius.circular(24),
+                    ),
+                    child: Column(
+                      children: [
+                        const Text(
+                          '🌈 📚 ✏️ ⭐',
+                          style: TextStyle(fontSize: 32),
+                        ),
+                        Text(
+                          childName.isEmpty
+                              ? 'مرحباً بك في مدرستي الذكية!'
+                              : 'مرحباً يا $childName! هيا نتعلم ونلعب!',
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(
+                            fontSize: 20,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                        Text('العمر: $age سنوات     ⭐ $stars نجمة'),
+                      ],
+                    ),
+                  ),
+                  Expanded(
+                    child: GridView.builder(
+                      padding: const EdgeInsets.all(12),
+                      itemCount: tiles.length,
+                      gridDelegate:
+                          const SliverGridDelegateWithFixedCrossAxisCount(
+                        crossAxisCount: 2,
+                        childAspectRatio: 1.13,
+                        crossAxisSpacing: 10,
+                        mainAxisSpacing: 10,
+                      ),
+                      itemBuilder: (_, i) => Card(
+                        color: tiles[i].color,
+                        child: InkWell(
+                          borderRadius: BorderRadius.circular(22),
+                          onTap: tiles[i].action,
+                          child: Padding(
+                            padding: const EdgeInsets.all(8),
+                            child: Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Text(
+                                  tiles[i].emoji,
+                                  style: const TextStyle(fontSize: 42),
+                                ),
+                                const SizedBox(height: 8),
+                                Text(
+                                  tiles[i].title,
+                                  textAlign: TextAlign.center,
+                                  style: const TextStyle(
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+        floatingActionButton: FloatingActionButton.extended(
+          onPressed: _exit,
+          icon: const Icon(Icons.exit_to_app),
+          label: const Text('خروج'),
+          backgroundColor: const Color(0xFFFFCDD2),
+        ),
       ),
     );
   }
 }
 
 class _Tile {
-  final String title, emoji; final Color color; final VoidCallback action;
-  _Tile(this.title,this.emoji,this.color,this.action);
+  final String title, emoji;
+  final Color color;
+  final VoidCallback action;
+
+  _Tile(this.title, this.emoji, this.color, this.action);
 }
 
 class LessonShell extends StatelessWidget {
-  final String title; final Widget child;
-  const LessonShell({super.key,required this.title,required this.child});
+  final String title;
+  final Widget child;
+
+  const LessonShell({
+    super.key,
+    required this.title,
+    required this.child,
+  });
+
   @override
-  Widget build(BuildContext context) => Scaffold(appBar:AppBar(title:Text(title)),body:child);
+  Widget build(BuildContext context) => Scaffold(
+        appBar: AppBar(title: Text(title)),
+        body: child,
+      );
 }
 
 class LettersPage extends StatelessWidget {
   final VoidCallback onCorrect;
-  const LettersPage({super.key,required this.onCorrect});
+
+  const LettersPage({super.key, required this.onCorrect});
+
   @override
-  Widget build(BuildContext context) => GridView.builder(padding:const EdgeInsets.all(12),itemCount:letters.length,
-    gridDelegate:const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount:2,childAspectRatio:1.05,crossAxisSpacing:10,mainAxisSpacing:10),
-    itemBuilder:(_,i){final x=letters[i];return _LearnCard(emoji:x[4],title:'${x[0]}   ${x[1]}',subtitle:'${x[2]}  •  ${x[3]}',onTap:(){speech.say('${x[0]}، ${x[2]}. ${x[1]}, ${x[3]}',english:false);});});
+  Widget build(BuildContext context) => GridView.builder(
+        padding: const EdgeInsets.all(12),
+        itemCount: letters.length,
+        gridDelegate:
+            const SliverGridDelegateWithFixedCrossAxisCount(
+          crossAxisCount: 2,
+          childAspectRatio: 1.05,
+          crossAxisSpacing: 10,
+          mainAxisSpacing: 10,
+        ),
+        itemBuilder: (_, i) {
+          final x = letters[i];
+          return _LearnCard(
+            emoji: x[4],
+            title: '${x[0]}   ${x[1]}',
+            subtitle: '${x[2]}  •  ${x[3]}',
+            onTap: () => speech.say(
+              '${x[0]}، ${x[2]}. ${x[1]}, ${x[3]}',
+            ),
+          );
+        },
+      );
 }
 
 class NumbersPage extends StatelessWidget {
   const NumbersPage({super.key});
+
   @override
-  Widget build(BuildContext context)=>GridView.builder(padding:const EdgeInsets.all(12),itemCount:101,
-    gridDelegate:const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount:5,childAspectRatio:1.2,crossAxisSpacing:6,mainAxisSpacing:6),
-    itemBuilder:(_,i)=>Card(color:i.isEven?Colors.lightBlue.shade50:Colors.orange.shade50,child:InkWell(onTap:()=>speech.say('$i'),child:Center(child:Text('$i',style:const TextStyle(fontSize:22,fontWeight:FontWeight.bold))))));
+  Widget build(BuildContext context) => GridView.builder(
+        padding: const EdgeInsets.all(12),
+        itemCount: 101,
+        gridDelegate:
+            const SliverGridDelegateWithFixedCrossAxisCount(
+          crossAxisCount: 5,
+          childAspectRatio: 1.2,
+          crossAxisSpacing: 6,
+          mainAxisSpacing: 6,
+        ),
+        itemBuilder: (_, i) => Card(
+          color: i.isEven
+              ? Colors.lightBlue.shade50
+              : Colors.orange.shade50,
+          child: InkWell(
+            onTap: () => speech.say('$i'),
+            child: Center(
+              child: Text(
+                '$i',
+                style: const TextStyle(
+                  fontSize: 22,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
 }
 
 class MathPage extends StatefulWidget {
   final VoidCallback onCorrect;
-  const MathPage({super.key,required this.onCorrect});
-  @override State<MathPage> createState()=>_MathPageState();
+
+  const MathPage({super.key, required this.onCorrect});
+
+  @override
+  State<MathPage> createState() => _MathPageState();
 }
-class _MathPageState extends State<MathPage>{
-  final random=Random(); final answer=TextEditingController();
-  int a=4,b=3,score=0; String op='+',message='';
-  int get result=>op=='+'?a+b:op=='−'?a-b:op=='×'?a*b:a~/b;
-  void next(){setState((){if(op=='÷'){b=random.nextInt(9)+1;a=b*(random.nextInt(10)+1);}else if(op=='−'){a=random.nextInt(20)+1;b=random.nextInt(a+1);}else{a=random.nextInt(10)+1;b=random.nextInt(10)+1;}answer.clear();message='';});}
-  void check(){if(int.tryParse(answer.text)==result){setState((){score++;message='أحسنت! إجابة صحيحة ⭐';});widget.onCorrect();speech.say('أحسنت يا بطل! إجابة رائعة');}else{setState(()=>message='حاول مرة أخرى، أنت تستطيع 💪');speech.say('حاول مرة أخرى');}}
-  @override Widget build(BuildContext context)=>ListView(padding:const EdgeInsets.all(18),children:[
-    Wrap(spacing:8,children:['+','−','×','÷'].map((x)=>ChoiceChip(label:Text(x),selected:op==x,onSelected:(_){setState(()=>op=x);next();})).toList()),
-    const SizedBox(height:25),Text('$a  $op  $b  =  ؟',textAlign:TextAlign.center,style:const TextStyle(fontSize:42,fontWeight:FontWeight.bold)),
-    TextField(controller:answer,keyboardType:TextInputType.number,textAlign:TextAlign.center,decoration:const InputDecoration(labelText:'اكتب الإجابة')),
-    const SizedBox(height:12),FilledButton(onPressed:check,child:const Text('تحقق من الإجابة')),
-    Center(child:Text(message,style:const TextStyle(fontSize:20,fontWeight:FontWeight.bold))),
-    OutlinedButton(onPressed:next,child:const Text('سؤال جديد')),
-    Center(child:Text('نقاط هذه الجولة: $score')),
-  ]);
-  @override void dispose(){answer.dispose();super.dispose();}
+
+class _MathPageState extends State<MathPage> {
+  final random = Random();
+  final answer = TextEditingController();
+
+  int a = 4, b = 3, score = 0;
+  String op = '+', message = '';
+
+  int get result => op == '+'
+      ? a + b
+      : op == '−'
+          ? a - b
+          : op == '×'
+              ? a * b
+              : a ~/ b;
+
+  void next() {
+    setState(() {
+      if (op == '÷') {
+        b = random.nextInt(9) + 1;
+        a = b * (random.nextInt(10) + 1);
+      } else if (op == '−') {
+        a = random.nextInt(20) + 1;
+        b = random.nextInt(a + 1);
+      } else {
+        a = random.nextInt(10) + 1;
+        b = random.nextInt(10) + 1;
+      }
+      answer.clear();
+      message = '';
+    });
+  }
+
+  void check() {
+    if (int.tryParse(answer.text) == result) {
+      setState(() {
+        score++;
+        message = 'أحسنت! إجابة صحيحة ⭐';
+      });
+      widget.onCorrect();
+      speech.say('أحسنت يا بطل! إجابة رائعة');
+    } else {
+      setState(() => message = 'حاول مرة أخرى، أنت تستطيع 💪');
+      speech.say('حاول مرة أخرى');
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => ListView(
+        padding: const EdgeInsets.all(18),
+        children: [
+          Wrap(
+            spacing: 8,
+            children: ['+', '−', '×', '÷']
+                .map(
+                  (x) => ChoiceChip(
+                    label: Text(x),
+                    selected: op == x,
+                    onSelected: (_) {
+                      setState(() => op = x);
+                      next();
+                    },
+                  ),
+                )
+                .toList(),
+          ),
+          const SizedBox(height: 25),
+          Text(
+            '$a  $op  $b  =  ؟',
+            textAlign: TextAlign.center,
+            style: const TextStyle(
+              fontSize: 42,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+          TextField(
+            controller: answer,
+            keyboardType: TextInputType.number,
+            textAlign: TextAlign.center,
+            decoration: const InputDecoration(
+              labelText: 'اكتب الإجابة',
+            ),
+          ),
+          const SizedBox(height: 12),
+          FilledButton(
+            onPressed: check,
+            child: const Text('تحقق من الإجابة'),
+          ),
+          Center(
+            child: Text(
+              message,
+              style: const TextStyle(fontSize: 20),
+            ),
+          ),
+          OutlinedButton(
+            onPressed: next,
+            child: const Text('سؤال جديد'),
+          ),
+          Center(child: Text('نقاط هذه الجولة: $score')),
+        ],
+      );
+
+  @override
+  void dispose() {
+    answer.dispose();
+    super.dispose();
+  }
 }
 
 class AnimalsPage extends StatelessWidget {
   const AnimalsPage({super.key});
-  @override Widget build(BuildContext context)=>GridView.builder(padding:const EdgeInsets.all(12),itemCount:animals.length,
-    gridDelegate:const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount:2,childAspectRatio:0.95,crossAxisSpacing:10,mainAxisSpacing:10),
-    itemBuilder:(_,i){final x=animals[i];return _LearnCard(emoji:x[2],title:'${x[0]} • ${x[1]}',subtitle:x[3],onTap:()=>speech.say('${x[0]}. ${x[1]}. ${x[3]}',english:true));});
+
+  @override
+  Widget build(BuildContext context) => GridView.builder(
+        padding: const EdgeInsets.all(12),
+        itemCount: animals.length,
+        gridDelegate:
+            const SliverGridDelegateWithFixedCrossAxisCount(
+          crossAxisCount: 2,
+          childAspectRatio: 0.95,
+          crossAxisSpacing: 10,
+          mainAxisSpacing: 10,
+        ),
+        itemBuilder: (_, i) {
+          final x = animals[i];
+          return _LearnCard(
+            emoji: x[2],
+            title: '${x[0]} • ${x[1]}',
+            subtitle: x[3],
+            onTap: () => speech.sayAnimal(x[0], x[1], x[3]),
+          );
+        },
+      );
 }
 
 class SkillsPage extends StatelessWidget {
   final VoidCallback onCorrect;
-  const SkillsPage({super.key,required this.onCorrect});
-  static const items=[
-    ['🔴','الأحمر','Red'],['🟡','الأصفر','Yellow'],['🔵','الأزرق','Blue'],['🟢','الأخضر','Green'],
-    ['⚪','الدائرة','Circle'],['🟦','المربع','Square'],['🔺','المثلث','Triangle'],['⭐','النجمة','Star'],
-    ['🍎','التفاح','Apple'],['🍌','الموز','Banana'],['🍊','البرتقال','Orange'],['🍇','العنب','Grapes'],
-    ['🥕','الجزر','Carrot'],['🥒','الخيار','Cucumber'],['🍅','الطماطم','Tomato'],['🥬','الخس','Lettuce'],
-    ['📅','أيام الأسبوع','Days of the week'],
+
+  const SkillsPage({super.key, required this.onCorrect});
+
+  static const items = [
+    ['🔴', 'الأحمر', 'Red'],
+    ['🟡', 'الأصفر', 'Yellow'],
+    ['🔵', 'الأزرق', 'Blue'],
+    ['🟢', 'الأخضر', 'Green'],
+    ['⚪', 'الدائرة', 'Circle'],
+    ['🟦', 'المربع', 'Square'],
+    ['🔺', 'المثلث', 'Triangle'],
+    ['⭐', 'النجمة', 'Star'],
+    ['🍎', 'التفاح', 'Apple'],
+    ['🍌', 'الموز', 'Banana'],
+    ['🍊', 'البرتقال', 'Orange'],
+    ['🍇', 'العنب', 'Grapes'],
+    ['🥕', 'الجزر', 'Carrot'],
+    ['🥒', 'الخيار', 'Cucumber'],
+    ['🍅', 'الطماطم', 'Tomato'],
+    ['🥬', 'الخس', 'Lettuce'],
+    ['📅', 'أيام الأسبوع', 'Days of the week'],
   ];
-  @override Widget build(BuildContext context)=>GridView.builder(padding:const EdgeInsets.all(12),itemCount:items.length,
-    gridDelegate:const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount:2,childAspectRatio:1.1,crossAxisSpacing:10,mainAxisSpacing:10),
-    itemBuilder:(_,i){final x=items[i];return _LearnCard(emoji:x[0],title:x[1],subtitle:x[2],onTap:()=>speech.say('${x[1]}. ${x[2]}'));});
+
+  @override
+  Widget build(BuildContext context) => GridView.builder(
+        padding: const EdgeInsets.all(12),
+        itemCount: items.length,
+        gridDelegate:
+            const SliverGridDelegateWithFixedCrossAxisCount(
+          crossAxisCount: 2,
+          childAspectRatio: 1.1,
+          crossAxisSpacing: 10,
+          mainAxisSpacing: 10,
+        ),
+        itemBuilder: (_, i) {
+          final x = items[i];
+          return _LearnCard(
+            emoji: x[0],
+            title: x[1],
+            subtitle: x[2],
+            onTap: () => speech.say('${x[1]}. ${x[2]}'),
+          );
+        },
+      );
 }
 
 class ValuesPage extends StatelessWidget {
   const ValuesPage({super.key});
-  static const lessons=[
-    ['🧼','غسل اليدين','نغسل أيدينا بالماء والصابون قبل الطعام وبعد اللعب.'],
-    ['🪥','تنظيف الأسنان','ننظف أسناننا صباحاً ومساءً.'],
-    ['🚦','السلامة المرورية','نتوقف عند الإشارة الحمراء ونعبر مع شخص بالغ.'],
-    ['🤝','احترام الآخرين','نستمع إلى الآخرين ونستخدم كلمات من فضلك وشكراً.'],
-    ['🥗','الغذاء الصحي','نأكل الفواكه والخضر ونشرب الماء.'],
-    ['🧸','ترتيب الألعاب','نعيد ألعابنا إلى مكانها بعد الانتهاء.'],
+
+  static const lessons = [
+    [
+      '🧼',
+      'غسل اليدين',
+      'نغسل أيدينا بالماء والصابون قبل الطعام وبعد اللعب.'
+    ],
+    [
+      '🪥',
+      'تنظيف الأسنان',
+      'ننظف أسناننا صباحاً ومساءً.'
+    ],
+    [
+      '🚦',
+      'السلامة المرورية',
+      'نتوقف عند الإشارة الحمراء ونعبر مع شخص بالغ.'
+    ],
+    [
+      '🤝',
+      'احترام الآخرين',
+      'نستمع إلى الآخرين ونستخدم كلمات من فضلك وشكراً.'
+    ],
+    [
+      '🥗',
+      'الغذاء الصحي',
+      'نأكل الفواكه والخضر ونشرب الماء.'
+    ],
+    [
+      '🧸',
+      'ترتيب الألعاب',
+      'نعيد ألعابنا إلى مكانها بعد الانتهاء.'
+    ],
   ];
-  @override Widget build(BuildContext context)=>ListView(padding:const EdgeInsets.all(12),children:lessons.map((x)=>Card(child:ListTile(leading:Text(x[0],style:const TextStyle(fontSize:34)),title:Text(x[1],style:const TextStyle(fontWeight:FontWeight.bold)),subtitle:Text(x[2]),onTap:()=>speech.say('${x[1]}. ${x[2]}')))).toList());
+
+  @override
+  Widget build(BuildContext context) => ListView(
+        padding: const EdgeInsets.all(12),
+        children: lessons
+            .map(
+              (x) => Card(
+                child: ListTile(
+                  leading: Text(
+                    x[0],
+                    style: const TextStyle(fontSize: 34),
+                  ),
+                  title: Text(x[1]),
+                  subtitle: Text(x[2]),
+                  onTap: () => speech.say('${x[1]}. ${x[2]}'),
+                ),
+              ),
+            )
+            .toList(),
+      );
 }
 
 class StoriesPage extends StatelessWidget {
   const StoriesPage({super.key});
-  static const stories=[
-    ['🐜','النملة المجتهدة','كانت نملة صغيرة تجمع الطعام. ساعدت صديقاتها، فامتلأ البيت بالطعام. نتعلم التعاون والاجتهاد.'],
-    ['🐢','السلحفاة والصبر','سارت السلحفاة بهدوء ولم تستسلم. وصلت إلى هدفها لأنها واصلت المحاولة.'],
-    ['🌱','البذرة الصغيرة','زرع طفل بذرة وسقاها كل يوم. كبرت البذرة وأصبحت نبتة جميلة.'],
-    ['🤗','الكلمة الطيبة','قالت مريم لصديقتها: من فضلك وشكراً. فرحت الصديقة وأصبحتا سعيدتين.'],
+
+  static const stories = [
+    [
+      '🐜',
+      'النملة المجتهدة',
+      'كانت نملة صغيرة تجمع الطعام. ساعدت صديقاتها، فامتلأ البيت بالطعام. نتعلم التعاون والاجتهاد.'
+    ],
+    [
+      '🐢',
+      'السلحفاة والصبر',
+      'سارت السلحفاة بهدوء ولم تستسلم. وصلت إلى هدفها لأنها واصلت المحاولة.'
+    ],
+    [
+      '🌱',
+      'البذرة الصغيرة',
+      'زرع طفل بذرة وسقاها كل يوم. كبرت البذرة وأصبحت نبتة جميلة.'
+    ],
+    [
+      '🤗',
+      'الكلمة الطيبة',
+      'قالت مريم لصديقتها: من فضلك وشكراً. فرحت الصديقة وأصبحتا سعيدتين.'
+    ],
   ];
-  @override Widget build(BuildContext context)=>ListView(padding:const EdgeInsets.all(12),children:stories.map((s)=>Card(child:ListTile(leading:Text(s[0],style:const TextStyle(fontSize:36)),title:Text(s[1],style:const TextStyle(fontWeight:FontWeight.bold)),subtitle:Text(s[2]),trailing:const Icon(Icons.volume_up),onTap:()=>speech.say('${s[1]}. ${s[2]}')))).toList());
+
+  @override
+  Widget build(BuildContext context) => ListView(
+        padding: const EdgeInsets.all(12),
+        children: stories
+            .map(
+              (s) => Card(
+                child: ListTile(
+                  leading: Text(
+                    s[0],
+                    style: const TextStyle(fontSize: 36),
+                  ),
+                  title: Text(s[1]),
+                  subtitle: Text(s[2]),
+                  trailing: const Icon(Icons.volume_up),
+                  onTap: () => speech.say('${s[1]}. ${s[2]}'),
+                ),
+              ),
+            )
+            .toList(),
+      );
 }
 
 class MemoryPage extends StatefulWidget {
   final VoidCallback onCorrect;
-  const MemoryPage({super.key,required this.onCorrect});
-  @override State<MemoryPage> createState()=>_MemoryPageState();
+
+  const MemoryPage({super.key, required this.onCorrect});
+
+  @override
+  State<MemoryPage> createState() => _MemoryPageState();
 }
-class _MemoryPageState extends State<MemoryPage>{
-  final icons=['🐶','🐱','🦁','🐸','🐼','🐵'];
-  late List<String> cards; int? first; int? second; final Set<int> matched={}; bool locked=false;
-  @override void initState(){super.initState();_reset();}
-  void _reset(){cards=[...icons,...icons]..shuffle();first=null;second=null;matched.clear();locked=false;}
+
+class _MemoryPageState extends State<MemoryPage> {
+  final icons = ['🐶', '🐱', '🦁', '🐸', '🐼', '🐵'];
+
+  late List<String> cards;
+  int? first;
+  int? second;
+  final Set<int> matched = {};
+  bool locked = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _reset();
+  }
+
+  void _reset() {
+    cards = [...icons, ...icons]..shuffle();
+    first = null;
+    second = null;
+    matched.clear();
+    locked = false;
+  }
+
   Future<void> _tap(int i) async {
-    if(locked||matched.contains(i)||first==i)return;
-    setState(()=>first==null?first=i:second=i);
-    if(first!=null&&second!=null){
-      locked=true;
-      if(cards[first!]==cards[second!]){
-        await Future.delayed(const Duration(milliseconds:350));
-        if(!mounted)return;
-        setState((){matched.add(first!);matched.add(second!);first=null;second=null;locked=false;});
-        widget.onCorrect();speech.say('أحسنت! وجدت صورتين متشابهتين');
-      }else{
-        await Future.delayed(const Duration(milliseconds:800));
-        if(!mounted)return;
-        setState((){first=null;second=null;locked=false;});
+    if (locked || matched.contains(i) || first == i) return;
+
+    setState(() {
+      if (first == null) {
+        first = i;
+      } else {
+        second = i;
+      }
+    });
+
+    if (first != null && second != null) {
+      locked = true;
+
+      if (cards[first!] == cards[second!]) {
+        await Future.delayed(const Duration(milliseconds: 350));
+        if (!mounted) return;
+
+        setState(() {
+          matched.add(first!);
+          matched.add(second!);
+          first = null;
+          second = null;
+          locked = false;
+        });
+
+        widget.onCorrect();
+        speech.say('أحسنت! وجدت صورتين متشابهتين');
+      } else {
+        await Future.delayed(const Duration(milliseconds: 800));
+        if (!mounted) return;
+
+        setState(() {
+          first = null;
+          second = null;
+          locked = false;
+        });
       }
     }
   }
-  @override Widget build(BuildContext context)=>Column(children:[
-    Padding(padding:const EdgeInsets.all(12),child:Text('اكشف البطاقات واعثر على الصور المتشابهة! ${matched.length~/2} من 6',style:const TextStyle(fontSize:18,fontWeight:FontWeight.bold),textAlign:TextAlign.center)),
-    Expanded(child:GridView.builder(padding:const EdgeInsets.all(12),itemCount:cards.length,gridDelegate:const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount:3,crossAxisSpacing:8,mainAxisSpacing:8),
-      itemBuilder:(_,i){final shown=matched.contains(i)||first==i||second==i;return Card(color:shown?Colors.lightBlue.shade50:Colors.indigo.shade100,child:InkWell(onTap:()=>_tap(i),child:Center(child:Text(shown?cards[i]:'❔',style:const TextStyle(fontSize:42)))));})),
-    FilledButton.icon(onPressed:()=>setState(_reset),icon:const Icon(Icons.refresh),label:const Text('لعبة جديدة')),
-    const SizedBox(height:12),
-  ]);
+
+  @override
+  Widget build(BuildContext context) => Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.all(12),
+            child: Text(
+              'اكشف البطاقات واعثر على الصور المتشابهة! ${matched.length ~/ 2} من 6',
+              textAlign: TextAlign.center,
+            ),
+          ),
+          Expanded(
+            child: GridView.builder(
+              padding: const EdgeInsets.all(12),
+              itemCount: cards.length,
+              gridDelegate:
+                  const SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: 3,
+                crossAxisSpacing: 8,
+                mainAxisSpacing: 8,
+              ),
+              itemBuilder: (_, i) {
+                final shown = matched.contains(i) ||
+                    first == i ||
+                    second == i;
+
+                return Card(
+                  color: shown
+                      ? Colors.lightBlue.shade50
+                      : Colors.indigo.shade100,
+                  child: InkWell(
+                    onTap: () => _tap(i),
+                    child: Center(
+                      child: Text(
+                        shown ? cards[i] : '❔',
+                        style: const TextStyle(fontSize: 42),
+                      ),
+                    ),
+                  ),
+                );
+              },
+            ),
+          ),
+          FilledButton.icon(
+            onPressed: () => setState(_reset),
+            icon: const Icon(Icons.refresh),
+            label: const Text('لعبة جديدة'),
+          ),
+          const SizedBox(height: 12),
+        ],
+      );
 }
 
 class ProgressPage extends StatelessWidget {
-  final int stars,completed; final String name;
-  const ProgressPage({super.key,required this.stars,required this.completed,required this.name});
-  @override Widget build(BuildContext context)=>Center(child:Card(margin:const EdgeInsets.all(22),child:Padding(padding:const EdgeInsets.all(24),child:Column(mainAxisSize:MainAxisSize.min,children:[
-    const Text('🏆',style:TextStyle(fontSize:72)),
-    Text(name.isEmpty?'إنجازاتي':'إنجازات $name',style:const TextStyle(fontSize:24,fontWeight:FontWeight.bold)),
-    const SizedBox(height:16),
-    Text('⭐ $stars نجمة',style:const TextStyle(fontSize:25)),
-    Text('📚 $completed إجابة صحيحة',style:const TextStyle(fontSize:20)),
-    const SizedBox(height:12),
-    const Text('واصل التعلم كل يوم! أنت تستطيع أن تصبح نجماً! 🌟',textAlign:TextAlign.center),
-  ]))));
+  final int stars, completed;
+  final String name;
+
+  const ProgressPage({
+    super.key,
+    required this.stars,
+    required this.completed,
+    required this.name,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Card(
+        margin: const EdgeInsets.all(22),
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Text('🏆', style: TextStyle(fontSize: 72)),
+              Text(
+                name.isEmpty ? 'إنجازاتي' : 'إنجازات $name',
+                style: const TextStyle(
+                  fontSize: 24,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              const SizedBox(height: 16),
+              Text(
+                '⭐ $stars نجمة',
+                style: const TextStyle(fontSize: 25),
+              ),
+              Text(
+                '📚 $completed إجابة صحيحة',
+                style: const TextStyle(fontSize: 20),
+              ),
+              const SizedBox(height: 12),
+              const Text(
+                'واصل التعلم كل يوم! أنت تستطيع أن تصبح نجماً! 🌟',
+                textAlign: TextAlign.center,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
 
 class _LearnCard extends StatelessWidget {
-  final String emoji,title,subtitle; final VoidCallback onTap;
-  const _LearnCard({required this.emoji,required this.title,required this.subtitle,required this.onTap});
-  @override Widget build(BuildContext context)=>Card(color:Colors.white,child:InkWell(borderRadius:BorderRadius.circular(20),onTap:onTap,child:Padding(padding:const EdgeInsets.all(8),child:Column(mainAxisAlignment:MainAxisAlignment.center,children:[
-    Text(emoji,style:const TextStyle(fontSize:46)),const SizedBox(height:6),
-    Text(title,textAlign:TextAlign.center,style:const TextStyle(fontSize:18,fontWeight:FontWeight.bold)),
-    const SizedBox(height:4),Text(subtitle,textAlign:TextAlign.center,maxLines:3,overflow:TextOverflow.ellipsis,style:const TextStyle(fontSize:13,color:Colors.black54)),
-    const Icon(Icons.volume_up,size:18),
-  ]))));
+  final String emoji, title, subtitle;
+  final VoidCallback onTap;
+
+  const _LearnCard({
+    required this.emoji,
+    required this.title,
+    required this.subtitle,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) => Card(
+        color: Colors.white,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(20),
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.all(8),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Text(
+                  emoji,
+                  style: const TextStyle(fontSize: 46),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  title,
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  subtitle,
+                  textAlign: TextAlign.center,
+                  maxLines: 3,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 13,
+                    color: Colors.black54,
+                  ),
+                ),
+                const Icon(Icons.volume_up, size: 18),
+              ],
+            ),
+          ),
+        ),
+      );
 }
