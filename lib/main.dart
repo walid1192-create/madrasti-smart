@@ -37,6 +37,10 @@ class SpeechTeacher {
 
   Future<void> init() async {
     try {
+      final prefs = await SharedPreferences.getInstance();
+      language = prefs.getString('speech_language') ?? 'ar-DZ';
+      voiceName = prefs.getString('speech_voice');
+      enabled = prefs.getBool('speech_enabled') ?? true;
       await tts.setSpeechRate(0.43);
       await tts.setPitch(1.08);
       await tts.setVolume(1);
@@ -58,13 +62,26 @@ class SpeechTeacher {
     if (!enabled || text.trim().isEmpty) return;
     try {
       await tts.stop();
-      await tts.setLanguage(lang ?? language);
-      if (voiceName != null) {
-        final match = voices.where((v) => v['name'] == voiceName).toList();
-        if (match.isNotEmpty) await tts.setVoice({'name': match.first['name'], 'locale': match.first['locale']});
+      final targetLanguage = lang ?? language;
+      await tts.setLanguage(targetLanguage);
+      final selected = voices.where((v) => v['name'] == voiceName &&
+        (v['locale']?.toString().toLowerCase().startsWith(targetLanguage.substring(0, 2).toLowerCase()) ?? false)).toList();
+      if (selected.isNotEmpty) {
+        await tts.setVoice({'name': selected.first['name'], 'locale': selected.first['locale']});
       }
-      await tts.speak(text);
+      await tts.speak(text.trim());
     } catch (_) {}
+  }
+
+  Future<void> saveSettings() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString('speech_language', language);
+    if (voiceName == null) {
+      await prefs.remove('speech_voice');
+    } else {
+      await prefs.setString('speech_voice', voiceName!);
+    }
+    await prefs.setBool('speech_enabled', enabled);
   }
 
   Future<void> stop() async {
@@ -87,7 +104,8 @@ class AppStore extends ChangeNotifier {
   Future<void> load() async {
     final p = await SharedPreferences.getInstance();
     childName = p.getString('childName') ?? '';
-    grade = p.getString('grade') ?? allGrades.first;
+    final savedGrade = p.getString('grade') ?? allGrades.first;
+    grade = allGrades.contains(savedGrade) ? savedGrade : allGrades.first;
     stars = p.getInt('stars') ?? 0;
     points = p.getInt('points') ?? 0;
     dailyStreak = p.getInt('streak') ?? 0;
@@ -422,10 +440,6 @@ class Curriculum {
         : ['المنظور والتكوين', 'التعبير الفني', 'الفنون والتراث', 'مشروع فني متكامل'], 'الفنية')),
     ];
     if (!early) {
-      list.add(SubjectData('اللغة الفرنسية', '🇫🇷', 'fr', (middle
-        ? ['L’alphabet et les sons', 'Se présenter', 'La famille et l’école', 'Lire un petit texte', 'Écrire des phrases']
-        : ['Compréhension de l’écrit', 'Grammaire et conjugaison', 'Vocabulaire thématique', 'Production écrite', 'Dialogue et communication'])
-        .map((n) => UnitData(n, 'Découvre cette leçon avec des exemples simples et des activités.', 'Écris quelques phrases en français sur ce sujet.', 'Lis attentivement et cherche les mots importants.')).toList()));
       list.add(SubjectData('اللغة الإنجليزية', '🇬🇧', 'en', (middle
         ? ['The alphabet', 'Greetings and introductions', 'Numbers and colours', 'My family and school', 'Simple sentences']
         : ['Reading comprehension', 'Grammar and vocabulary', 'Daily routines', 'Writing a paragraph', 'Communication'])
@@ -473,7 +487,7 @@ class _LessonPageState extends State<LessonPage> {
   void dispose() { answer.dispose(); super.dispose(); }
   @override
   Widget build(BuildContext context) {
-    final lang = widget.subject.language == 'fr' ? 'fr-FR' : widget.subject.language == 'en' ? 'en-US' : 'ar-DZ';
+    final lang = widget.subject.language == 'en' ? 'en-US' : 'ar-DZ';
     final key = '${store.grade}_${widget.subject.name}_${widget.unit.title}';
     return Scaffold(appBar: AppBar(title: Text(widget.unit.title)), body: ListView(padding: const EdgeInsets.all(17), children: [
       Text(widget.subject.emoji, textAlign: TextAlign.center, style: const TextStyle(fontSize: 55)),
@@ -935,6 +949,13 @@ class _DailyMissionPageState extends State<DailyMissionPage> {
   ];
   String get mission => missions[DateTime.now().day % missions.length];
   @override
+  void initState() {
+    super.initState();
+    final key = 'daily_${DateTime.now().toIso8601String().substring(0, 10)}';
+    controller.text = store.answers[key] ?? '';
+    done = store.completed.contains(key);
+  }
+  @override
   void dispose() { controller.dispose(); super.dispose(); }
   @override
   Widget build(BuildContext context) => Scaffold(appBar: AppBar(title: const Text('مهمة اليوم السرية')),
@@ -1006,7 +1027,7 @@ class _MemoryPageState extends State<MemoryPage> {
       if (cards[pair[0]] == cards[pair[1]]) {
         setState(() { matched.addAll(pair); shown.clear(); });
         if (matched.length == cards.length) {
-          store.reward('memory_${DateTime.now().millisecondsSinceEpoch}');
+          store.reward('memory_${store.grade}_${DateTime.now().toIso8601String().substring(0, 10)}');
           if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('وجدت كل الأزواج! ذاكرة رائعة ⭐')));
         }
       } else {
@@ -1102,13 +1123,12 @@ class _SettingsPageState extends State<SettingsPage> {
       }, child: const Text('حفظ الملف')),
       const Divider(height: 30),
       SwitchListTile(title: const Text('القراءة الصوتية'), subtitle: const Text('تشغيل أو إيقاف المعلم الصوتي'),
-        value: speech.enabled, onChanged: (v) => setState(() => speech.enabled = v)),
+        value: speech.enabled, onChanged: (v) async { setState(() => speech.enabled = v); await speech.saveSettings(); }),
       const Text('اختيار لغة النطق', style: TextStyle(fontWeight: FontWeight.bold)),
       const SizedBox(height: 8),
       Wrap(spacing: 8, children: [
-        ChoiceChip(label: const Text('العربية'), selected: speech.language == 'ar-DZ', onSelected: (_) => setState(() => speech.language = 'ar-DZ')),
-        ChoiceChip(label: const Text('English'), selected: speech.language == 'en-US', onSelected: (_) => setState(() => speech.language = 'en-US')),
-        ChoiceChip(label: const Text('Français'), selected: speech.language == 'fr-FR', onSelected: (_) => setState(() => speech.language = 'fr-FR')),
+        ChoiceChip(label: const Text('العربية'), selected: speech.language == 'ar-DZ', onSelected: (_) async { setState(() { speech.language = 'ar-DZ'; speech.voiceName = null; }); await speech.saveSettings(); }),
+        ChoiceChip(label: const Text('English'), selected: speech.language == 'en-US', onSelected: (_) async { setState(() { speech.language = 'en-US'; speech.voiceName = null; }); await speech.saveSettings(); }),
       ]),
       const SizedBox(height: 12),
       OutlinedButton.icon(onPressed: () async {
@@ -1124,9 +1144,9 @@ class _SettingsPageState extends State<SettingsPage> {
                   title: Text('${v['name'] ?? 'صوت'}'),
                   subtitle: Text('${v['locale'] ?? ''}'),
                   trailing: speech.voiceName == v['name'] ? const Icon(Icons.check, color: Colors.green) : null,
-                  onTap: () { setState(() => speech.voiceName = v['name']?.toString()); Navigator.pop(ctx); },
+                  onTap: () async { setState(() => speech.voiceName = v['name']?.toString()); await speech.saveSettings(); if (ctx.mounted) Navigator.pop(ctx); },
                 )).toList())),
-            TextButton(onPressed: () { setState(() => speech.voiceName = null); Navigator.pop(ctx); }, child: const Text('الصوت الافتراضي')),
+            TextButton(onPressed: () async { setState(() => speech.voiceName = null); await speech.saveSettings(); if (ctx.mounted) Navigator.pop(ctx); }, child: const Text('الصوت الافتراضي')),
           ]))));
       }, icon: const Icon(Icons.record_voice_over), label: const Text('عرض الأصوات المثبتة')),
       OutlinedButton.icon(onPressed: () => speech.say('مرحباً! أهلاً بك في مدرستي الذكية.', lang: speech.language),
@@ -1145,6 +1165,7 @@ class _SettingsPageState extends State<SettingsPage> {
             FilledButton(onPressed: () {
               store.childName = '';
               store.save();
+              store.notifyListeners();
               Navigator.pop(dialogContext);
               Navigator.of(context).popUntil((r) => r.isFirst);
             }, child: const Text('متابعة')),
