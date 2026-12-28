@@ -30,6 +30,9 @@ jobs:
       - name: تحميل المكتبات
         run: flutter pub get
 
+      - name: إنشاء أيقونة التطبيق
+        run: dart run flutter_launcher_icons
+
       - name: بناء APK
         run: flutter build apk --release
 
