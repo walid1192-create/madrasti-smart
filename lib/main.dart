@@ -652,6 +652,261 @@ class _StoryReaderState extends State<StoryReader> {
   ])));
 }
 
+
+
+/// تجربة تفاعلية: الطفل يزرع البذرة ويسقيها ويوفر لها الضوء بلمس الشاشة.
+class PlantGrowthPage extends StatefulWidget {
+  const PlantGrowthPage({super.key});
+  @override
+  State<PlantGrowthPage> createState() => _PlantGrowthPageState();
+}
+
+class _PlantGrowthPageState extends State<PlantGrowthPage> {
+  bool planted = false;
+  bool sunlight = false;
+  int waterDrops = 0;
+  bool completed = false;
+
+  int get stage {
+    if (!planted) return 0;
+    if (waterDrops == 0) return 1;
+    if (waterDrops == 1 && !sunlight) return 2;
+    if (waterDrops == 1 && sunlight) return 3;
+    if (waterDrops == 2 && sunlight) return 4;
+    if (waterDrops == 3 && sunlight) return 5;
+    return 6;
+  }
+
+  String get plantEmoji => const ['🌰', '🌰', '🌱', '🌱', '🌿', '🪴', '🌻'][stage];
+  String get instruction {
+    if (!planted) return 'المهمة الأولى: اضغط على التربة لزراعة البذرة.';
+    if (waterDrops == 0) return 'أحسنت! اسحب قطرة الماء إلى التربة لتسقي البذرة.';
+    if (waterDrops == 1 && !sunlight) return 'البذرة شربت الماء. اضغط على الشمس لتوفير الضوء.';
+    if (waterDrops == 1 && sunlight) return 'الآن اسقِ البذرة مرة أخرى، واسحب القطرة إلى التربة.';
+    if (waterDrops == 2 && sunlight) return 'بدأت النبتة بالنمو! اسقها مرة أخرى لتكبر.';
+    if (waterDrops == 3 && sunlight) return 'رائع! نمت النبتة وظهرت أوراقها. اسقها لتزهر.';
+    return 'لقد أزهرت نبتتك! أنت عالم صغير بارع.';
+  }
+
+  void _plant() {
+    if (planted) return;
+    setState(() => planted = true);
+    speech.say('لقد زرعت البذرة. الآن اعتن بها.');
+  }
+
+  void _water() {
+    if (!planted || waterDrops >= 4) return;
+    setState(() => waterDrops++);
+    if (waterDrops >= 4 && sunlight && !completed) {
+      completed = true;
+      store.reward('science_plant_interactive');
+      store.reward('science_3');
+      speech.say('أحسنت! نمت نبتتك وأزهرت. لقد تعلمت أن النبات يحتاج إلى الماء والضوء.');
+    } else {
+      speech.say('وصل الماء إلى البذرة. تابع ملاحظتك.');
+    }
+  }
+
+  void _sun() {
+    if (!planted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('ازرع البذرة أولاً.')),
+      );
+      return;
+    }
+    if (!sunlight) {
+      setState(() => sunlight = true);
+      speech.say('وصل ضوء الشمس إلى النبتة.');
+    } else {
+      setState(() => sunlight = false);
+      speech.say('أبعدت ضوء الشمس. لاحظ أهمية الضوء للنبات.');
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final progress = (waterDrops + (sunlight ? 1 : 0) + (planted ? 1 : 0)) / 6;
+    return Scaffold(
+      appBar: AppBar(title: const Text('مغامرة نمو النبات')),
+      body: ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          Container(
+            padding: const EdgeInsets.all(17),
+            decoration: BoxDecoration(
+              gradient: const LinearGradient(colors: [Color(0xFFE2F8E9), Color(0xFFE5F3FF)]),
+              borderRadius: BorderRadius.circular(24),
+            ),
+            child: Column(
+              children: [
+                const Text('🌱 كن بستانياً صغيراً!', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: navy)),
+                const SizedBox(height: 8),
+                const Text('نفّذ المهام بيدك وشاهد كيف تنمو النبتة.', textAlign: TextAlign.center, style: TextStyle(color: navy)),
+                const SizedBox(height: 18),
+                SizedBox(
+                  height: 205,
+                  child: Stack(
+                    alignment: Alignment.bottomCenter,
+                    children: [
+                      Positioned(
+                        bottom: 8, left: 8, right: 8,
+                        child: Container(
+                          height: 58,
+                          decoration: BoxDecoration(
+                            color: const Color(0xFF9A633E),
+                            borderRadius: BorderRadius.circular(35),
+                            border: Border.all(color: const Color(0xFF75472E), width: 3),
+                          ),
+                        ),
+                      ),
+                      if (sunlight)
+                        const Positioned(top: 2, right: 24, child: Text('☀️', style: TextStyle(fontSize: 48)))
+                      else
+                        const Positioned(top: 2, right: 24, child: Text('🌤️', style: TextStyle(fontSize: 43))),
+                      if (planted)
+                        Positioned(
+                          bottom: 46,
+                          child: AnimatedSwitcher(
+                            duration: const Duration(milliseconds: 500),
+                            transitionBuilder: (child, animation) => ScaleTransition(scale: animation, child: child),
+                            child: Text(plantEmoji, key: ValueKey(stage), style: const TextStyle(fontSize: 92)),
+                          ),
+                        )
+                      else
+                        Positioned(
+                          bottom: 20,
+                          child: InkWell(
+                            onTap: _plant,
+                            borderRadius: BorderRadius.circular(30),
+                            child: const Padding(
+                              padding: EdgeInsets.all(10),
+                              child: Text('🫘', style: TextStyle(fontSize: 48)),
+                            ),
+                          ),
+                        ),
+                      if (planted && waterDrops > 0)
+                        Positioned(left: 40, bottom: 75, child: Text(List.filled(waterDrops, '💧').join(), style: const TextStyle(fontSize: 17))),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Text(instruction, textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w900, color: navy, height: 1.5)),
+                const SizedBox(height: 12),
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(20),
+                  child: LinearProgressIndicator(value: progress.clamp(0.0, 1.0), minHeight: 10, backgroundColor: Colors.white, color: turquoise),
+                ),
+                const SizedBox(height: 5),
+                Text('تقدم المغامرة: ${(progress.clamp(0.0, 1.0) * 100).round()}%', style: const TextStyle(color: navy, fontWeight: FontWeight.bold)),
+              ],
+            ),
+          ),
+          const SizedBox(height: 16),
+          const Text('أدوات البستاني', style: TextStyle(fontSize: 19, color: navy, fontWeight: FontWeight.w900)),
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              Expanded(
+                child: _PlantAction(
+                  emoji: '🫘', label: planted ? 'تمت الزراعة' : 'ازرع البذرة',
+                  color: const Color(0xFFFFF0D9), enabled: !planted, onTap: _plant,
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: DragTarget<String>(
+                  onWillAcceptWithDetails: (details) => details.data == 'water' && planted && waterDrops < 4,
+                  onAcceptWithDetails: (_) => _water(),
+                  builder: (context, candidates, rejects) => AnimatedContainer(
+                    duration: const Duration(milliseconds: 180),
+                    padding: const EdgeInsets.symmetric(vertical: 13, horizontal: 8),
+                    decoration: BoxDecoration(
+                      color: candidates.isNotEmpty ? const Color(0xFFBDEFE7) : const Color(0xFFE2F4FF),
+                      borderRadius: BorderRadius.circular(18),
+                      border: Border.all(color: turquoise, width: candidates.isNotEmpty ? 3 : 1),
+                    ),
+                    child: Column(children: [
+                      const Text('🪴', style: TextStyle(fontSize: 34)),
+                      const SizedBox(height: 4),
+                      const Text('اسقِ النبتة', style: TextStyle(fontWeight: FontWeight.w900, color: navy)),
+                      Text('$waterDrops / 4', style: const TextStyle(color: navy)),
+                    ]),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: _PlantAction(
+                  emoji: sunlight ? '🌞' : '☀️',
+                  label: sunlight ? 'أوقف الضوء' : 'وفّر الضوء',
+                  color: const Color(0xFFFFF7D9), enabled: planted, onTap: _sun,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Center(
+            child: Draggable<String>(
+              data: 'water',
+              feedback: Material(color: Colors.transparent, child: Text('💧', style: const TextStyle(fontSize: 58))),
+              childWhenDragging: Opacity(opacity: .35, child: _waterDropButton()),
+              child: _waterDropButton(),
+            ),
+          ),
+          const SizedBox(height: 8),
+          const Text('اسحب قطرة الماء وأسقطها فوق بطاقة «اسقِ النبتة».', textAlign: TextAlign.center, style: TextStyle(color: navy, fontWeight: FontWeight.bold)),
+          const SizedBox(height: 18),
+          _infoBlock('🧠 فكّر مثل العلماء', 'ماذا يحدث إذا لم تحصل النبتة على الماء؟ وماذا لو وضعتها في مكان مظلم؟ جرّب تغيير الضوء ولاحظ الفرق.'),
+          _infoBlock('📒 سجل اكتشافك', 'تحتاج النباتات عادةً إلى الماء والضوء والهواء والمواد الموجودة في التربة لتنمو. تختلف حاجات النباتات حسب نوعها وبيئتها.'),
+          if (completed)
+            Container(
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(color: const Color(0xFFE2F8E9), borderRadius: BorderRadius.circular(18)),
+              child: const Text('🏆 أحسنت! أكملت رحلة نمو النبات وحصلت على نجومك.', textAlign: TextAlign.center, style: TextStyle(fontWeight: FontWeight.w900, color: navy)),
+            ),
+          const SizedBox(height: 12),
+          OutlinedButton.icon(
+            onPressed: () => setState(() { planted = false; sunlight = false; waterDrops = 0; completed = false; }),
+            icon: const Icon(Icons.refresh), label: const Text('ابدأ التجربة من جديد'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _waterDropButton() => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+    decoration: BoxDecoration(color: const Color(0xFFE4F3FF), borderRadius: BorderRadius.circular(18), border: Border.all(color: Colors.lightBlue)),
+    child: const Row(mainAxisSize: MainAxisSize.min, children: [
+      Text('💧', style: TextStyle(fontSize: 32)),
+      SizedBox(width: 8),
+      Text('قطرة ماء', style: TextStyle(fontWeight: FontWeight.w900, color: navy)),
+    ]),
+  );
+}
+
+class _PlantAction extends StatelessWidget {
+  final String emoji, label;
+  final Color color;
+  final bool enabled;
+  final VoidCallback onTap;
+  const _PlantAction({required this.emoji, required this.label, required this.color, required this.enabled, required this.onTap});
+  @override
+  Widget build(BuildContext context) => InkWell(
+    onTap: enabled ? onTap : null,
+    borderRadius: BorderRadius.circular(18),
+    child: Container(
+      padding: const EdgeInsets.symmetric(vertical: 13, horizontal: 7),
+      decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(18)),
+      child: Column(children: [
+        Text(emoji, style: const TextStyle(fontSize: 34)),
+        const SizedBox(height: 4),
+        Text(label, textAlign: TextAlign.center, style: TextStyle(fontWeight: FontWeight.w900, color: navy.withOpacity(enabled ? 1 : .45), fontSize: 12)),
+      ]),
+    ),
+  );
+}
+
 class ScienceExperiment { final String title, question, steps, observation, conclusion, emoji; const ScienceExperiment(this.title,this.question,this.steps,this.observation,this.conclusion,this.emoji); }
 const experiments = [
   ScienceExperiment('الفلفل والصابون','ماذا يحدث عندما يلامس الصابون ماءً يحتوي على فلفل؟','ضع ماءً في طبق مسطح، وانثر قليلاً من الفلفل على السطح. المس الماء بعود قطني عليه نقطة صابون.', 'يتحرك الفلفل مبتعداً عن موضع الصابون.', 'الصابون يغيّر التوتر السطحي للماء. لا تضع الخليط في العين أو الفم.','🧼'),
@@ -676,7 +931,7 @@ class ScienceLabPage extends StatelessWidget {
     const SizedBox(height: 14),
     const Text('تنبيه: نفّذ التجارب بإشراف شخص بالغ. لا تذق المواد ولا تلمس الكهرباء أو النار.', style: TextStyle(color: Colors.redAccent, fontWeight: FontWeight.bold)),
     const SizedBox(height: 12),
-    ...List.generate(experiments.length, (i) => _menuCard(context, experiments[i].title, experiments[i].emoji, store.completed.contains('science_$i') ? 'اكتُشفت ⭐' : 'سؤال وتجربة وملاحظة', () => Navigator.push(context, MaterialPageRoute(builder: (_) => ExperimentPage(experiment: experiments[i], index: i))))),
+    ...List.generate(experiments.length, (i) => _menuCard(context, experiments[i].title, experiments[i].emoji, store.completed.contains('science_$i') ? 'اكتُشفت ⭐' : 'سؤال وتجربة وملاحظة', () => Navigator.push(context, MaterialPageRoute(builder: (_) => i == 3 ? const PlantGrowthPage() : ExperimentPage(experiment: experiments[i], index: i))))),
   ]));
 }
 class ExperimentPage extends StatefulWidget { final ScienceExperiment experiment; final int index; const ExperimentPage({required this.experiment, required this.index, super.key}); @override State<ExperimentPage> createState() => _ExperimentPageState(); }
