@@ -27,11 +27,39 @@ jobs:
           sed -i 's/android:label="[^"]*"/android:label="مدرستي الذكية"/' android/app/src/main/AndroidManifest.xml
           sed -i '/<application/i\    <queries>\n        <intent>\n            <action android:name="android.intent.action.TTS_SERVICE" />\n        </intent>\n    </queries>' android/app/src/main/AndroidManifest.xml
 
+      - name: تثبيت أداة معالجة الصور
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y imagemagick
+
+      - name: إنشاء أيقونات Android
+        run: |
+          ICON="assets/icon/app_icon.png"
+
+          if [ ! -f "$ICON" ]; then
+            echo "خطأ: لم يتم العثور على صورة الأيقونة: $ICON"
+            exit 1
+          fi
+
+          for item in "mdpi 48" "hdpi 72" "xhdpi 96" "xxhdpi 144" "xxxhdpi 192"; do
+            set -- $item
+            density=$1
+            size=$2
+
+            mkdir -p "android/app/src/main/res/mipmap-$density"
+
+            convert "$ICON" \
+              -resize "${size}x${size}^" \
+              -gravity center \
+              -extent "${size}x${size}" \
+              "android/app/src/main/res/mipmap-$density/ic_launcher.png"
+
+            cp "android/app/src/main/res/mipmap-$density/ic_launcher.png" \
+               "android/app/src/main/res/mipmap-$density/ic_launcher_round.png"
+          done
+
       - name: تحميل المكتبات
         run: flutter pub get
-
-      - name: إنشاء أيقونة التطبيق
-        run: dart run flutter_launcher_icons
 
       - name: بناء APK
         run: flutter build apk --release
