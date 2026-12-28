@@ -431,8 +431,9 @@ class _HomePageState extends State<HomePage>
                         if (bookAnimation.value > 0.35)
                           Opacity(
                             opacity: ((bookAnimation.value - 0.35) / 0.65)
-                                .clamp(0.0, 1.0),
-                            child: _openBook(),
+                                .clamp(0.0, 1.0)
+                                .toDouble(),
+                            child: _buildOpenBook(),
                           ),
                         if (bookAnimation.value < 0.85)
                           Transform(
@@ -441,9 +442,9 @@ class _HomePageState extends State<HomePage>
                               ..setEntry(3, 2, 0.0015)
                               ..rotateY(-bookAnimation.value * pi / 2),
                             child: Opacity(
-                              opacity:
-                                  (1 - bookAnimation.value * 1.4)
-                                      .clamp(0.0, 1.0),
+                              opacity: (1 - bookAnimation.value * 1.4)
+                                  .clamp(0.0, 1.0)
+                                  .toDouble(),
                               child: _cover(),
                             ),
                           ),
@@ -647,7 +648,8 @@ class _HomePageState extends State<HomePage>
     );
   }
 
-  Widget _openBook() {
+  // تم تغيير الاسم لتجنب التعارض مع دالة فتح الكتاب _openBook.
+  Widget _buildOpenBook() {
     final tiles = _tiles();
 
     return Container(
