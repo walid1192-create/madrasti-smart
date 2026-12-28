@@ -22,6 +22,9 @@ class SpeechTeacher {
     } catch (_) {}
   }
 
+  Future<dynamic> getVoices() async => await _tts.getVoices;
+  Future<void> setVoice(Map<dynamic, dynamic> voice) async { try { await _tts.setVoice(Map<String, String>.from(voice)); } catch (_) {} }
+  Future<void> restoreVoice(String name, String locale) async { if (name.isEmpty || locale.isEmpty) return; try { await _tts.setVoice({'name': name, 'locale': locale}); } catch (_) {} }
   Future<void> stop() async {
     try { await _tts.stop(); } catch (_) {}
   }
@@ -59,6 +62,10 @@ class MadrastiApp extends StatelessWidget {
 class AppStore extends ChangeNotifier {
   String childName = 'صديقي';
   int grade = 1;
+  String gender = 'غير محدد';
+  bool profileReady = false;
+  String selectedVoice = '';
+  String selectedVoiceLocale = 'ar-DZ';
   int stars = 0;
   int points = 0;
   bool sound = true;
@@ -70,6 +77,10 @@ class AppStore extends ChangeNotifier {
     final p = await SharedPreferences.getInstance();
     childName = p.getString('childName') ?? childName;
     grade = p.getInt('grade') ?? 1;
+    gender = p.getString('gender') ?? 'غير محدد';
+    profileReady = p.getBool('profileReady') ?? false;
+    selectedVoice = p.getString('selectedVoice') ?? '';
+    selectedVoiceLocale = p.getString('selectedVoiceLocale') ?? 'ar-DZ';
     stars = p.getInt('stars') ?? 0;
     points = p.getInt('points') ?? 0;
     sound = p.getBool('sound') ?? true;
@@ -79,6 +90,7 @@ class AppStore extends ChangeNotifier {
     }
     loaded = true;
     speech.enabled = sound;
+    await speech.restoreVoice(selectedVoice, selectedVoiceLocale);
     notifyListeners();
   }
 
@@ -86,6 +98,10 @@ class AppStore extends ChangeNotifier {
     final p = await SharedPreferences.getInstance();
     await p.setString('childName', childName);
     await p.setInt('grade', grade);
+    await p.setString('gender', gender);
+    await p.setBool('profileReady', profileReady);
+    await p.setString('selectedVoice', selectedVoice);
+    await p.setString('selectedVoiceLocale', selectedVoiceLocale);
     await p.setInt('stars', stars);
     await p.setInt('points', points);
     await p.setBool('sound', sound);
@@ -121,100 +137,127 @@ class HomePage extends StatefulWidget {
 
 class _HomePageState extends State<HomePage> {
   @override
-  void initState() { super.initState(); store.load().then((_) { if (mounted) setState(() {}); }); }
-
-  void open(Widget page) => Navigator.push(context, MaterialPageRoute(builder: (_) => page));
-
-  @override
-  Widget build(BuildContext context) {
-    return AnimatedBuilder(
-      animation: store,
-      builder: (context, _) => Scaffold(
-        body: SafeArea(
-          child: ListView(
-            padding: const EdgeInsets.fromLTRB(18, 12, 18, 28),
-            children: [
-              Row(children: [
-                Container(width: 48, height: 48, decoration: BoxDecoration(color: purple.withOpacity(.12), borderRadius: BorderRadius.circular(16)), child: const Icon(Icons.school_rounded, color: purple, size: 29)),
-                const SizedBox(width: 10),
-                const Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text('مدرستي الذكية', style: TextStyle(fontSize: 23, fontWeight: FontWeight.w900, color: navy)),
-                  Text('نتعلّم، نكتشف، ونبدع كل يوم ✨', style: TextStyle(color: Colors.black54, fontSize: 12)),
-                ])),
-                IconButton(onPressed: () => open(const SettingsPage()), icon: const Icon(Icons.settings_rounded, color: navy)),
-              ]),
-              const SizedBox(height: 18),
-              Container(
-                padding: const EdgeInsets.all(19),
-                decoration: BoxDecoration(
-                  gradient: const LinearGradient(colors: [Color(0xFF6957D9), Color(0xFF9A72E8)], begin: Alignment.topLeft, end: Alignment.bottomRight),
-                  borderRadius: BorderRadius.circular(25),
-                  boxShadow: [BoxShadow(color: purple.withOpacity(.22), blurRadius: 16, offset: const Offset(0, 8))],
-                ),
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text('مرحباً ${store.childName}! 👋', style: const TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w900)),
-                  const SizedBox(height: 5),
-                  const Text('رحلتك إلى المعرفة تبدأ بخطوة صغيرة.', style: TextStyle(color: Colors.white, fontSize: 13)),
-                  const SizedBox(height: 16),
-                  Row(children: [
-                    _stat('⭐ ${store.stars}', 'نجمة'),
-                    const SizedBox(width: 10),
-                    _stat('🏆 ${store.points}', 'نقطة'),
-                    const SizedBox(width: 10),
-                    _stat('📚 ${store.completed.length}', 'إنجاز'),
-                  ]),
-                ]),
-              ),
-              const SizedBox(height: 18),
-              const SectionHeading('بوابة السنوات الدراسية', subtitle: 'اختر سنتك وابدأ مغامرة التعلم'),
-              GridView.count(
-                crossAxisCount: 2, shrinkWrap: true, physics: const NeverScrollableScrollPhysics(),
-                crossAxisSpacing: 11, mainAxisSpacing: 11, childAspectRatio: 1.48,
-                children: [
-                  _HomeTile('الطور الأول', 'السنة 1 و2', '🌱', const Color(0xFFE7F8F0), () => open(const StagesPage(initialStage: 1))),
-                  _HomeTile('الطور الثاني', 'السنة 3 و4', '🚀', const Color(0xFFEAF1FF), () => open(const StagesPage(initialStage: 2))),
-                  _HomeTile('الطور الثالث', 'السنة 5', '🏅', const Color(0xFFFFF1E2), () => open(const StagesPage(initialStage: 3))),
-                  _HomeTile('مراجعة حرة', 'تدرّب كل يوم', '🧠', const Color(0xFFF7EAFE), () => open(const PracticeHubPage())),
-                ],
-              ),
-              const SizedBox(height: 19),
-              const SectionHeading('مدينة المعرفة', subtitle: 'عوالم صغيرة مليئة بالاكتشاف'),
-              GridView.count(
-                crossAxisCount: 3, shrinkWrap: true, physics: const NeverScrollableScrollPhysics(),
-                crossAxisSpacing: 9, mainAxisSpacing: 9, childAspectRatio: .94,
-                children: [
-                  _HomeTile('الحروف', 'عربي / English', '🔤', const Color(0xFFFFEAF0), () => open(const LettersPage())),
-                  _HomeTile('الأرقام', '0 إلى 100', '🔢', const Color(0xFFE7F7FF), () => open(const NumbersPage())),
-                  _HomeTile('الحيوانات', 'اكتشفها', '🦁', const Color(0xFFFFF3D9), () => open(const AnimalsPage())),
-                  _HomeTile('الألوان', 'والأشكال', '🎨', const Color(0xFFF2EAFE), () => open(const ColorsShapesPage())),
-                  _HomeTile('القصص', 'مكتبة مصوّرة', '📖', const Color(0xFFE6F7F0), () => open(const StoriesPage())),
-                  _HomeTile('مختبر العلوم', 'جرّب ولاحظ', '🔬', const Color(0xFFE8F1FF), () => open(const ScienceLabPage())),
-                ],
-              ),
-              const SizedBox(height: 18),
-              Row(children: [
-                Expanded(child: _wideAction('🧮 الحساب الذكي', 'عمليات ومسائل', () => open(const MathPage()), purple)),
-                const SizedBox(width: 10),
-                Expanded(child: _wideAction('🧩 الذاكرة', 'درّب ذاكرتك', () => open(const MemoryPage()), turquoise)),
-              ]),
-              const SizedBox(height: 10),
-              Row(children: [
-                Expanded(child: _wideAction('🌟 مهاراتي وقيمي', 'سلوك وإبداع', () => open(const SkillsValuesPage()), orange)),
-                const SizedBox(width: 10),
-                Expanded(child: _wideAction('📊 إنجازاتي', 'تقدمي الدراسي', () => open(const ProgressPage()), pink)),
-              ]),
-            ],
-          ),
-        ),
-      ),
-    );
+  void initState() {
+    super.initState();
+    store.load().then((_) { if (mounted) setState(() {}); });
   }
 
-  Widget _stat(String value, String label) => Expanded(child: Container(
-    padding: const EdgeInsets.symmetric(vertical: 9),
-    decoration: BoxDecoration(color: Colors.white.withOpacity(.18), borderRadius: BorderRadius.circular(13)),
-    child: Column(children: [Text(value, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 15)), Text(label, style: const TextStyle(color: Colors.white70, fontSize: 11))]),
-  ));
+  @override
+  Widget build(BuildContext context) => AnimatedBuilder(
+    animation: store,
+    builder: (context, _) {
+      if (!store.loaded) return const Scaffold(body: Center(child: CircularProgressIndicator()));
+      if (!store.profileReady) return const ProfileSetupPage();
+      return StageHomePage(key: ValueKey('stage_${store.grade}_${store.childName}'));
+    },
+  );
+}
+
+class ProfileSetupPage extends StatefulWidget {
+  const ProfileSetupPage({super.key});
+  @override
+  State<ProfileSetupPage> createState() => _ProfileSetupPageState();
+}
+
+class _ProfileSetupPageState extends State<ProfileSetupPage> {
+  final name = TextEditingController();
+  int stage = 1;
+  int grade = 1;
+  String gender = 'غير محدد';
+
+  @override
+  void dispose() { name.dispose(); super.dispose(); }
+
+  List<int> get grades => stage == 1 ? [1, 2] : stage == 2 ? [3, 4] : [5];
+
+  void chooseStage(int value) {
+    setState(() { stage = value; grade = grades.first; });
+  }
+
+  Future<void> enter() async {
+    if (name.text.trim().isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('اكتب اسم الطفل أولاً.')));
+      return;
+    }
+    store.childName = name.text.trim();
+    store.grade = grade;
+    store.gender = gender;
+    store.profileReady = true;
+    await store.save();
+    store.notifyListeners();
+    if (mounted) setState(() {});
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    body: SafeArea(child: ListView(padding: const EdgeInsets.all(22), children: [
+      const SizedBox(height: 18),
+      Container(height: 112, decoration: BoxDecoration(gradient: const LinearGradient(colors: [purple, Color(0xFFAA83EC)]), borderRadius: BorderRadius.circular(28)), child: const Column(mainAxisAlignment: MainAxisAlignment.center, children: [Icon(Icons.school_rounded, color: Colors.white, size: 43), Text('مدرستي الذكية', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 25)), Text('لنصنع رحلة تعلم تناسبك', style: TextStyle(color: Colors.white))])),
+      const SizedBox(height: 25),
+      const Text('أهلاً بك! لنجهز مدرستك الخاصة', style: TextStyle(color: navy, fontWeight: FontWeight.w900, fontSize: 21)),
+      const SizedBox(height: 7),
+      const Text('ستظهر لك دروس وقصص وأنشطة طورك وسنتك فقط.', style: TextStyle(color: Colors.black54)),
+      const SizedBox(height: 18),
+      TextField(controller: name, textInputAction: TextInputAction.next, decoration: _inputDecoration('اسم الطفل')),
+      const SizedBox(height: 18),
+      const SectionHeading('اختر الطور الدراسي'),
+      ...[
+        [1, 'الطور الأول', 'السنتان الأولى والثانية', '🌱', const Color(0xFFE7F8F0)],
+        [2, 'الطور الثاني', 'السنتان الثالثة والرابعة', '🚀', const Color(0xFFEAF1FF)],
+        [3, 'الطور الثالث', 'السنة الخامسة', '🏅', const Color(0xFFFFF1E2)],
+      ].map((item) {
+        final selected = stage == item[0];
+        return Padding(padding: const EdgeInsets.only(bottom: 9), child: InkWell(
+          onTap: () => chooseStage(item[0] as int),
+          borderRadius: BorderRadius.circular(17),
+          child: Container(padding: const EdgeInsets.all(14), decoration: BoxDecoration(color: item[4] as Color, borderRadius: BorderRadius.circular(17), border: Border.all(color: selected ? purple : Colors.transparent, width: 2)), child: Row(children: [Text(item[3] as String, style: const TextStyle(fontSize: 31)), const SizedBox(width: 12), Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(item[1] as String, style: const TextStyle(color: navy, fontWeight: FontWeight.w900)), Text(item[2] as String, style: const TextStyle(color: Colors.black54, fontSize: 12))])), Icon(selected ? Icons.check_circle : Icons.circle_outlined, color: selected ? purple : Colors.black26)])),
+        ));
+      }),
+      const SizedBox(height: 9),
+      DropdownButtonFormField<int>(value: grade, decoration: _inputDecoration('السنة الدراسية'), items: grades.map((g) => DropdownMenuItem(value: g, child: Text('السنة $g ابتدائي'))).toList(), onChanged: (v) { if (v != null) setState(() => grade = v); }),
+      const SizedBox(height: 12),
+      DropdownButtonFormField<String>(value: gender, decoration: _inputDecoration('الشخصية المناسبة'), items: const [DropdownMenuItem(value: 'غير محدد', child: Text('بدون تخصيص')), DropdownMenuItem(value: 'ولد', child: Text('ولد')), DropdownMenuItem(value: 'بنت', child: Text('بنت'))], onChanged: (v) { if (v != null) setState(() => gender = v); }),
+      const SizedBox(height: 20),
+      FilledButton.icon(onPressed: enter, icon: const Icon(Icons.rocket_launch_rounded), label: const Padding(padding: EdgeInsets.symmetric(vertical: 13), child: Text('ابدأ مدرستي', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w900)))),
+    ])),
+  );
+}
+
+class StageHomePage extends StatelessWidget {
+  const StageHomePage({super.key});
+  @override
+  Widget build(BuildContext context) {
+    final grade = store.grade;
+    final stage = grade <= 2 ? 1 : grade <= 4 ? 2 : 3;
+    final stageName = stage == 1 ? 'الطور الأول' : stage == 2 ? 'الطور الثاني' : 'الطور الثالث';
+    final childAvatar = store.gender == 'ولد' ? '👦' : store.gender == 'بنت' ? '👧' : '👋';
+    final currentGradeAchievements = store.completed.where((e) => e.contains('g${grade}_')).length;
+    void open(Widget page) => Navigator.push(context, MaterialPageRoute(builder: (_) => page));
+    return Scaffold(body: SafeArea(child: ListView(padding: const EdgeInsets.fromLTRB(17, 12, 17, 28), children: [
+      Row(children: [const Icon(Icons.school_rounded, color: purple, size: 36), const SizedBox(width: 9), const Expanded(child: Text('مدرستي الذكية', style: TextStyle(color: navy, fontSize: 22, fontWeight: FontWeight.w900))), IconButton(onPressed: () => open(const SettingsPage()), icon: const Icon(Icons.settings_rounded, color: navy))]),
+      const SizedBox(height: 13),
+      Container(padding: const EdgeInsets.all(19), decoration: BoxDecoration(gradient: LinearGradient(colors: stage == 1 ? [const Color(0xFF249B72), const Color(0xFF65C99A)] : stage == 2 ? [const Color(0xFF476FD1), const Color(0xFF8299EA)] : [const Color(0xFFCA8434), const Color(0xFFEAB86D)]), borderRadius: BorderRadius.circular(24)), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text('مرحباً ${store.childName}! $childAvatar', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 22)), const SizedBox(height: 5), Text('$stageName • السنة $grade ابتدائي', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold)), const SizedBox(height: 12), Row(children: [_statChip('⭐ ${store.stars}', 'نجمة'), const SizedBox(width: 8), _statChip('🏆 ${store.points}', 'نقطة'), const SizedBox(width: 8), _statChip('📚 $currentGradeAchievements', 'إنجاز')])])),
+      const SizedBox(height: 19),
+      const SectionHeading('موادي الدراسية', subtitle: 'محتوى مخصص لسنتك فقط'),
+      ...subjectsForGrade(grade).map((subject) => _menuCard(context, subject.name, subject.emoji, '${subject.lessons.length} دروس وأنشطة للسنة $grade', () => open(SubjectPage(grade: grade, subject: subject)))),
+      const SizedBox(height: 9),
+      const SectionHeading('مكتبتي وأنشطتي', subtitle: 'أنشطة مناسبة لمرحلتك الدراسية'),
+      if (grade <= 2) ...[
+        _menuCard(context, 'مرسم الفنان الصغير', '🎨', 'لوّن الرسومات بلمسة إصبعك', () => open(const ColoringPage())),
+        if (grade == 1) _menuCard(context, 'عالم الحروف', '🔤', 'أصوات الحروف ومقاطعها', () => open(const LettersPage())),
+        _menuCard(context, 'عالم الأرقام', '🔢', 'تدرّب على أعداد سنتك', () => open(NumbersPage(grade: grade))),
+        if (grade == 2) _menuCard(context, 'الألوان والأشكال', '🌈', 'اكتشف خصائص الأشكال والألوان', () => open(const ColorsShapesPage())),
+        _menuCard(context, 'عالم الحيوانات', '🐾', 'اكتشف أسماء الحيوانات وصفاتها', () => open(const AnimalsPage())),
+      ],
+      _menuCard(context, 'قصص ${stageName}', '📚', 'كتب مصورة وعبر مناسبة للسنة $grade', () => open(StoriesPage(grade: grade))),
+      _menuCard(context, 'مختبر العلوم', '🔬', 'تجارب تناسب مستوى السنة $grade', () => open(ScienceLabPage(grade: grade))),
+      _menuCard(context, 'تحدي الحساب', '🧮', 'مسائل تناسب سنتك الدراسية', () => open(MathPage(grade: grade))),
+      _menuCard(context, 'تحدي الذاكرة', '🧩', 'درّب ذاكرتك', () => open(MemoryPage(grade: grade))),
+      _menuCard(context, 'مهاراتي وقيمي', '🌟', 'مواقف تناسب عمرك', () => open(SkillsValuesPage(grade: grade))),
+      _menuCard(context, 'إنجازاتي', '🏆', 'تابع تقدمك في هذه السنة', () => open(const ProgressPage())),
+    ])));
+  }
+  Widget _statChip(String value, String label) => Expanded(child: Container(padding: const EdgeInsets.symmetric(vertical: 8), decoration: BoxDecoration(color: Colors.white.withOpacity(.18), borderRadius: BorderRadius.circular(12)), child: Column(children: [Text(value, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900)), Text(label, style: const TextStyle(color: Colors.white70, fontSize: 11))])));
 }
 
 class SectionHeading extends StatelessWidget {
@@ -295,73 +338,121 @@ class SchoolSubject {
 }
 
 List<SchoolSubject> subjectsForGrade(int g) {
-  final ar = <SchoolLesson>[
-    const SchoolLesson('أقرأ وأفهم', 'اقرأ النص بتركيز، ثم استخرج الفكرة العامة والشخصيات والأحداث.', ['اكتب جملة تلخص النص.', 'استخرج كلمتين جديدتين واشرح معناهما.'], visual: '📖'),
-    const SchoolLesson('الحروف والكلمات', 'تتكون الكلمات من حروف مرتبة. غيّر ترتيب الحروف لتكوين كلمات مفيدة.', ['اكتب خمس كلمات تبدأ بحرف م.', 'كوّن جملة من ست كلمات.'], visual: '🔤'),
-    const SchoolLesson('الجملة الاسمية والفعلية', 'الجملة الاسمية تبدأ باسم، والجملة الفعلية تبدأ بفعل.', ['اكتب جملتين اسميتين.', 'اكتب جملتين فعليتين وحدد الفعل.'], visual: '✍️'),
-    const SchoolLesson('المفرد والمثنى والجمع', 'المفرد يدل على واحد، والمثنى على اثنين، والجمع على أكثر من اثنين.', ['حوّل كلمة كتاب إلى المثنى والجمع.', 'اكتب ثلاثة أمثلة من عندك.'], visual: '📚'),
-    const SchoolLesson('الفاعل والمفعول به', 'الفاعل من قام بالفعل، والمفعول به من وقع عليه الفعل.', ['حلل: زرع الفلاح الشجرة.', 'اكتب جملة وحدد الفاعل والمفعول.'], visual: '🌳'),
-    const SchoolLesson('التعبير الكتابي', 'رتب أفكارك: مقدمة قصيرة، أحداث مترابطة، ثم خاتمة.', ['اكتب فقرة عن مدرستك.', 'صف يوماً جميلاً في خمسة أسطر.'], visual: '📝'),
+  SchoolLesson L(String title, String explanation, List<String> tasks, String visual, {String language = 'ar-DZ'}) => SchoolLesson(title, explanation, tasks, visual: visual, language: language);
+  SchoolSubject S(String name, String emoji, Color color, List<SchoolLesson> lessons, {String language = 'ar-DZ'}) => SchoolSubject(name, emoji, color, lessons, language: language);
+  final arabicColor = const Color(0xFFFFEAF0), mathColor = const Color(0xFFEAF0FF), scienceColor = const Color(0xFFE6F8F1);
+  if (g == 1) return [
+    S('اللغة العربية','📚',arabicColor,[
+      L('أتعرف إلى الحروف','أتعرف شكل الحرف وصوته، وأميّز الحروف في كلمات مألوفة.',['اكتب الحرف الذي تسمعه.','ابحث عن حرف ب في ثلاثة أسماء من محيطك.'],'أ'),
+      L('أصوات الحركات','الفتحة والضمة والكسرة أصوات قصيرة تساعدنا على قراءة المقاطع.',['اقرأ: بَ، بِ، بُ.','كوّن مقطعين بحرف تختاره.'],'🗣️'),
+      L('أركب مقاطع','أجمع المقاطع لأقرأ كلمة بسيطة، ثم أستعملها في جملة.',['ركّب كلمة من مقطعين.','اكتب كلمة وارسُم شيئاً يدل عليها.'],'🔡'),
+      L('أكتب اسمي','أتعلم تتبع الحروف وكتابتها باتجاهها الصحيح.',['اكتب اسمك مرتين.','اكتب أول حرف من اسم شخص تحبه.'],'✍️'),
+    ]),
+    S('الرياضيات','🧮',mathColor,[
+      L('أعد من 0 إلى 10','أستعمل العد واحداً واحداً وأربط العدد بكمية الأشياء.',['عدّ أشياء في غرفتك واكتب عددها.','ما العدد الذي يأتي بعد 6؟'],'🔢'),
+      L('أقارن الكميات','أستعمل أكثر وأقل ومتساوٍ لمقارنة مجموعتين.',['ارسم مجموعتين مختلفتين وقارن بينهما.','أوجد شيئاً يساوي عدده عدد أصابع يدك.'],'⚖️'),
+      L('أجمع حتى 10','الجمع يضم مجموعتين في كمية واحدة.',['4 + 3 = ؟','اجمع 5 أشياء مع شيئين.'],'➕'),
+      L('أتعرف إلى الأشكال','ألاحظ الدائرة والمربع والمثلث والمستطيل حولي.',['ابحث عن شكل دائري في البيت.','ارسم بيتاً باستعمال شكلين هندسيين.'],'🔺'),
+    ]),
+    S('التربية العلمية','🔬',scienceColor,[
+      L('أتعرف إلى جسمي','لكل عضو دور؛ العينان للرؤية والأذنان للسمع واليدان للمس.',['اذكر حاسة تستعملها عند سماع جرس.','كيف أحافظ على نظافة أسناني؟'],'👀'),
+      L('النبات حولنا','نلاحظ أجزاء النبات: الجذر والساق والأوراق والزهرة.',['راقب نبتة وحدد أجزاءها.','ماذا تحتاج النبتة في حديقتك؟'],'🌱'),
+      L('حيوانات وبيئات','تعيش الحيوانات في بيئات مختلفة وتحتاج إلى الغذاء والماء.',['اذكر حيواناً يعيش في الصحراء.','كيف نعامل الحيوانات برفق؟'],'🐾'),
+    ]),
+    S('التربية الإسلامية','🌙',const Color(0xFFFFF2DF),[
+      L('أبدأ بالسلام','أحيّي الآخرين بكلام طيب وأرد التحية بأدب.',['متى أقول السلام عليكم؟','مثّل تحية لصديقك.'],'🤝'),
+      L('أحافظ على النظافة','النظافة سلوك حسن في الجسد والملبس والمكان.',['اذكر وقتين نغسل فيهما أيدينا.','رتب أدوات نظافتك.'],'🧼'),
+    ]),
+    S('التربية المدنية','🏫',const Color(0xFFF0EAFE),[
+      L('أنا في القسم','أحترم دوري وأصغي للمعلمة وأحافظ على أدوات القسم.',['كيف أطلب الكلام بأدب؟','اذكر طريقة للمحافظة على كتابك.'],'🏫'),
+      L('أسرتي','تتعاون الأسرة ويعامل أفرادها بعضهم باحترام.',['ما عمل منزلي بسيط تستطيع المساعدة فيه؟','ارسم أفراد أسرتك.'],'🏠'),
+    ]),
+    S('التربية الفنية','🎨',const Color(0xFFFFEAF4),[
+      L('ألواني الأولى','أميز الألوان الأساسية وأستعملها في لوحة بسيطة.',['لوّن رسمة بثلاثة ألوان.','اذكر لون شيء في الطبيعة.'],'🖍️'),
+      L('خطوط وأشكال','أرسم خطوطاً مستقيمة ومنحنية وأحوّلها إلى أشكال.',['ارسم شمساً بخطوط قصيرة.','اصنع زخرفة من دوائر.'],'🖌️'),
+    ]),
   ];
-  final math = <SchoolLesson>[
-    const SchoolLesson('الجمع', 'الجمع هو ضم كميات إلى بعضها. استعمل الرسم أو العد للتحقق.', ['27 + 16 = ؟', '145 + 238 = ؟', 'احسب مجموع 39 و 48 و 12.'], visual: '➕'),
-    const SchoolLesson('الطرح', 'الطرح يعني إزالة كمية أو إيجاد الفرق بين عددين.', ['52 - 19 = ؟', '300 - 147 = ؟', 'كان معك 85 ديناراً وأنفقت 27. كم بقي؟'], visual: '➖'),
-    const SchoolLesson('الضرب', 'الضرب جمع متكرر لمقادير متساوية.', ['7 × 8 = ؟', '14 × 6 = ؟', 'في 9 علب، 12 قلماً في كل علبة. احسب الكل.'], visual: '✖️'),
-    const SchoolLesson('القسمة', 'القسمة توزيع متساوٍ أو تجميع في مجموعات متساوية.', ['72 ÷ 8 = ؟', '156 ÷ 12 = ؟', 'وزع 96 قطعة على 6 أطفال بالتساوي.'], visual: '➗'),
-    const SchoolLesson('الأعداد والمراتب', 'لكل رقم قيمة بحسب موضعه: آحاد، عشرات، مئات، آلاف.', ['فكك العدد 4 582.', 'اكتب العدد السابق واللاحق لـ 999.', 'رتب 305 و 350 و 503 تصاعدياً.'], visual: '🔢'),
-    const SchoolLesson('الكسور', 'الكسر يعبّر عن جزء من كل متساوٍ. المقام عدد الأجزاء والبسط الأجزاء المختارة.', ['ما نصف 18؟', 'قارن بين 1/2 و 1/4.', 'ارسم مستطيلاً يمثل ثلاثة أرباعه.'], visual: '🍕'),
-    const SchoolLesson('القياس', 'نقيس الطول بالمتر والسنتيمتر، والكتلة بالكيلوغرام، والسعة باللتر.', ['حوّل 3 m إلى cm.', 'كم سنتيمتراً في 2 m و 35 cm؟', 'اختر وحدة مناسبة لقياس كتلة حقيبة.'], visual: '📏'),
-    const SchoolLesson('الهندسة', 'الأشكال الهندسية لها خصائص مثل الأضلاع والرؤوس والزوايا.', ['كم ضلعاً للمضلع السداسي؟', 'ارسم مستطيلاً وحدد زواياه.', 'احسب محيط مربع ضلعه 7 cm.'], visual: '📐'),
-    const SchoolLesson('المسائل المركبة', 'اقرأ المسألة، حدد المعطيات والمطلوب، ثم اختر العملية المناسبة بنفسك.', ['اشترت مدرسة 8 صناديق، في كل صندوق 24 دفتراً. وزعت 75 دفتراً. كم بقي؟', 'قطع مسافر 135 km صباحاً و 87 km مساءً. احسب المسافة الكلية.'], visual: '🧠'),
+  if (g == 2) return [
+    S('اللغة العربية','📚',arabicColor,[
+      L('أقرأ جملاً قصيرة','أقرأ جملة كاملة وأفهم معناها من الكلمات والسياق.',['اكتب جملة عن مدرستك.','استخرج اسماً من جملة تؤلفها.'],'📖'),
+      L('المذكر والمؤنث','تتغير بعض الكلمات بحسب المذكر والمؤنث.',['اكتب مؤنث: تلميذ، معلم، صغير.','كوّن جملة فيها كلمة مؤنثة.'],'✍️'),
+      L('المفرد والجمع','تدل الكلمة المفردة على واحد، والجمع على أكثر من اثنين.',['اجمع: زهرة، قلم، شجرة.','اكتب ثلاثة أشياء تراها في القسم بصيغة الجمع.'],'📚'),
+      L('أصف صورة','أصف ما أراه بجمل مرتبة وأستعمل صفات مناسبة.',['صف حديقة في أربعة أسطر.','اختر عنواناً لوصفك.'],'🖼️'),
+    ]),
+    S('الرياضيات','🧮',mathColor,[
+      L('الأعداد إلى 100','أقرأ الأعداد وأمثلها بالعشرات والآحاد.',['فكك 46 إلى عشرات وآحاد.','اكتب العدد السابق لـ 70.'],'🔢'),
+      L('الجمع مع الاحتفاظ','أجمع الآحاد ثم العشرات عندما تتجاوز الآحاد عشرة.',['28 + 17 = ؟','احسب 36 + 25 ذهنياً أو بالرسم.'],'➕'),
+      L('الطرح','أجد الفرق بين عددين وأتحقق بالجمع.',['54 - 29 = ؟','كان معك 63 قطعة، أعطيت 18. كم بقي؟'],'➖'),
+      L('الضرب كمجموعات','أفهم الضرب بوصفه مجموعات متساوية متكررة.',['ارسم 3 مجموعات في كل منها 4 دوائر.','اكتب جمعاً متكرراً يساوي 15.'],'✖️'),
+      L('الزمن والنقود','أقرأ الساعة وأستعمل القطع النقدية في مواقف بسيطة.',['كم دقيقة في نصف ساعة؟','كوّن 50 ديناراً بقطع مختلفة.'],'⏰'),
+    ]),
+    S('التربية العلمية','🔬',scienceColor,[
+      L('دورة حياة النبات','تنمو النبتة من بذرة، ثم تظهر الجذور والساق والأوراق.',['رتب مراحل نمو نبتة من ملاحظتك.','سجل تغير بذرة خلال عدة أيام.'],'🌿'),
+      L('الماء واستعمالاته','نستعمل الماء للشرب والتنظيف والزراعة ويجب ترشيده.',['اقترح طريقتين لتوفير الماء.','أين نجد الماء في الطبيعة؟'],'💧'),
+      L('الضوء والظل','يتكون الظل عندما يعترض جسم مسار الضوء.',['اصنع ظلاً بيدك ولاحظ شكله.','متى يكون الظل طويلاً؟'],'☀️'),
+      L('المواد من حولي','أصنف الأشياء بحسب مادتها وملمسها ومرونتها.',['اذكر شيئاً مصنوعاً من الخشب وآخر من المعدن.','كيف نعيد استعمال علبة؟'],'🧱'),
+    ]),
+    S('التربية الإسلامية','🌙',const Color(0xFFFFF2DF),[
+      L('أقول الصدق','الصدق يجعل الناس يثقون بنا ويقوي الصداقة.',['اكتب موقفاً تقول فيه الحقيقة.','كيف تصلح خطأ ارتكبته؟'],'💚'),
+      L('أحترم والديّ','أحسن الحديث وأساعد في الأعمال المناسبة لعمري.',['اذكر عملين تساعد بهما أسرتك.','كيف تشكر من يساعدك؟'],'❤️'),
+      L('أحافظ على النعمة','أشكر الله على النعم ولا أسرف في الطعام والماء.',['كيف تتجنب تبذير الطعام؟','اذكر نعمة تحافظ عليها.'],'🌾'),
+    ]),
+    S('التربية المدنية','🏫',const Color(0xFFF0EAFE),[
+      L('حقوق الطفل','للطفل حق في التعلم والرعاية واللعب والحماية.',['اذكر حقاً يساعدك في المدرسة.','كيف تحترم حق زميلك؟'],'⚖️'),
+      L('قواعد المرور','أعبر من المكان المخصص وأنتبه للإشارات ومرافقة الكبير.',['ارسم إشارة مرور تعرفها.','ما الذي تفعله قبل عبور الطريق؟'],'🚦'),
+    ]),
+    S('التربية الفنية','🎨',const Color(0xFFFFEAF4),[
+      L('مزج الألوان','ينتج عن مزج بعض الألوان ألوان جديدة.',['جرّب مزج لونين على ورقة.','سجل اللون الذي حصلت عليه.'],'🌈'),
+      L('أصنع لوحة طبيعية','أرتب عناصر اللوحة في المقدمة والخلفية.',['ارسم منظراً من منطقتك.','أضف تفاصيل صغيرة للوحة.'],'🖼️'),
+    ]),
   ];
-  final science = <SchoolLesson>[
-    const SchoolLesson('النبات ونموه', 'يحتاج النبات إلى الماء والضوء والهواء وتربة مناسبة لينمو.', ['اذكر مراحل نمو نبتة من بذرة.', 'صمم تجربة لمعرفة أثر الضوء على النبات.'], visual: '🌱'),
-    const SchoolLesson('الماء في الطبيعة', 'يتبخر الماء بالحرارة ثم يتكاثف ويعود إلى الأرض على شكل هطول.', ['اشرح دورة الماء بأسهم.', 'لماذا تجف الملابس تحت الشمس؟'], visual: '💧'),
-    const SchoolLesson('الحواس الخمس', 'تساعدنا العين والأذن والأنف واللسان والجلد على اكتشاف العالم.', ['اربط كل حاسة بعضوها.', 'كيف نحمي السمع؟'], visual: '👁️'),
-    const SchoolLesson('المادة وحالاتها', 'توجد المادة في حالات صلبة وسائلة وغازية، وقد تتغير بالتسخين والتبريد.', ['صنف الثلج والماء وبخار الماء.', 'اذكر مثالاً لتحول من سائل إلى غاز.'], visual: '🧊'),
-    const SchoolLesson('الكهرباء والسلامة', 'الدائرة الكهربائية البسيطة تحتاج إلى مصدر طاقة وأسلاك وعنصر مستهلك. لا تلمس الكهرباء المنزلية.', ['ما وظيفة البطارية؟', 'اذكر ثلاث قواعد للسلامة الكهربائية.'], visual: '💡'),
-    const SchoolLesson('البيئة والتوازن', 'تتفاعل الكائنات الحية مع محيطها، ويساعد الحفاظ على البيئة في استمرار الحياة.', ['اقترح ثلاث طرق لتقليل النفايات.', 'ماذا يحدث إذا اختفى نوع من السلسلة الغذائية؟'], visual: '🌍'),
-    const SchoolLesson('جسم الإنسان والصحة', 'تعمل أعضاء الجسم معاً. الغذاء المتوازن والنوم والنظافة تدعم الصحة.', ['رتب خطوات غسل اليدين.', 'صنف وجبة صحية من اختيارك.'], visual: '🫀'),
+
+  final advanced = <SchoolSubject>[
+    S('اللغة العربية','📚',arabicColor,[
+      L(g == 3 ? 'أفهم النص وأستخرج أفكاره' : g == 4 ? 'أحلل النص وأناقش معناه' : 'أقارن بين الأفكار والحجج في النص',g == 3 ? 'أحدد الفكرة العامة والشخصيات وتسلسل الأحداث.' : g == 4 ? 'أميز الأفكار الأساسية والثانوية وأستدل من النص.' : 'أقارن بين وجهات النظر وأدعم رأيي بعبارات من النص.',['اكتب ملخصاً بأسلوبك.','استخرج مفردات جديدة واستعملها في جمل.'],'📖'),
+      L(g == 3 ? 'الجملة الاسمية والفعلية' : g == 4 ? 'المبتدأ والخبر والفاعل' : 'المفاعيل والروابط النحوية',g == 3 ? 'تبدأ الجملة الاسمية باسم والفعلية بفعل.' : g == 4 ? 'أحدد عناصر الجملة وألاحظ أثرها في المعنى.' : 'أتعرف وظائف الكلمات والروابط وأثرها في بناء المعنى.',['حلل ثلاث جمل من إنشائك.','اكتب مثالين مختلفين.'],'✍️'),
+      L(g == 3 ? 'المفرد والمثنى والجمع' : g == 4 ? 'الأفعال وأزمنتها' : 'المشتقات وبناء الكلمات',g == 3 ? 'تتغير صيغة الاسم للدلالة على العدد.' : g == 4 ? 'يدل الفعل الماضي على حدث وقع، والمضارع على حدث يتجدد.' : 'تساعدنا بنية الكلمة ومشتقاتها على فهم المعنى وتوسيع التعبير.' ,['أنشئ جدولاً بأمثلة من عندك.','اكتب فقرة تستعمل فيها القاعدة.'],'📝'),
+      L(g == 3 ? 'التعبير عن حدث' : 'كتابة فقرة مترابطة','أرتب الأفكار وأستعمل أدوات الربط وعلامات الترقيم.',['اكتب نصاً من فقرتين حول موضوع تختاره.','راجع تسلسل أفكارك.'],'🖊️'),
+    ]),
+    S('الرياضيات','🧮',mathColor,[
+      L(g == 3 ? 'الضرب والقسمة' : g == 4 ? 'العمليات على الأعداد الطبيعية' : 'حل وضعيات مركبة بالأعداد والكسور','أختار العملية المناسبة وأتحقق من النتيجة بالعملية العكسية.',['حل مسألة من الحياة اليومية تتطلب عمليتين.','اشرح كيف تحققت من الناتج.'],'➗'),
+      L(g == 3 ? 'الكسور البسيطة' : g == 4 ? 'مقارنة الكسور والأعداد العشرية' : 'الكسور المتكافئة والعمليات عليها','يمثل الكسر أجزاء متساوية من وحدة، ويمكن مقارنة الكسور بطرق مختلفة.',['مثّل كسراً برسم.','قارن بين كسرين مع تفسيرك.'],'🍕'),
+      L(g == 3 ? 'القياس والتحويل' : g == 4 ? 'المساحة والمحيط' : 'المساحة والحجم والتحويلات','أختار الوحدة المناسبة وأحسب المحيط أو المساحة وفق المعطيات.',['حل مسألة قياس من محيطك.','ابتكر شكلاً واحسب محيطه.'],'📏'),
+      L(g == 3 ? 'الأشكال والزوايا' : g == 4 ? 'المضلعات والتماثل' : 'المجسمات الهندسية وتمثيلها','أصف الأشكال بخصائص الأضلاع والرؤوس والزوايا ومحاور التماثل.',['ارسم شكلاً وحدد خصائصه.','ابحث عن تماثل في البيئة.'],'📐'),
+      L(g == 3 ? 'حل المسائل متعددة الخطوات' : 'تنظيم المعطيات وحل المشكلات','أقرأ المطلوب وأرتب المعطيات وأبرر اختيار العمليات.',['حل وضعية تتطلب ثلاث خطوات.','اكتب طريقة ثانية للتحقق.'],'🧠'),
+    ]),
+    S('التربية العلمية والتكنولوجية','🔬',scienceColor,[
+      L(g == 3 ? 'المادة وتحولاتها' : g == 4 ? 'التحولات الفيزيائية للمادة' : 'المخاليط وطرق الفصل','ألاحظ تغير الحالة عند التسخين أو التبريد وأميز التحول عن تكوّن مادة جديدة.',['صنف أمثلة لتحولات فيزيائية.','فسر ما يحدث للثلج عند تركه في مكان دافئ.'],'🧊'),
+      L(g == 3 ? 'الدارة الكهربائية' : g == 4 ? 'تركيب الدارة والتحكم فيها' : 'الطاقة والتحويلات الكهربائية','تتطلب الدارة البسيطة مساراً مغلقاً ومصدر طاقة وعنصراً مستهلكاً.',['ارسم دارة بسيطة آمنة.','ما سبب انقطاع المصباح في دارة مفتوحة؟'],'💡'),
+      L(g == 3 ? 'التغذية والهضم' : g == 4 ? 'أجهزة الجسم والتوازن الصحي' : 'التنفس والدوران والصحة','تعمل أعضاء الجسم معاً، ويحتاج الجسم إلى غذاء متنوع ونشاط وراحة.',['صمم وجبة متوازنة.','اشرح مسار الغذاء بصورة مبسطة.'],'🫀'),
+      L(g == 3 ? 'البيئة والسلاسل الغذائية' : g == 4 ? 'التوازن البيئي والتكيف' : 'الموارد الطبيعية وحمايتها','ترتبط الكائنات في علاقات غذائية وتتأثر بتغير الوسط.',['أنشئ سلسلة غذائية من بيئتك.','توقع أثر اختفاء أحد عناصرها.'],'🌍'),
+      L(g == 3 ? 'الضوء والصوت' : 'انتقال الطاقة والظواهر الطبيعية','ينتقل الضوء والصوت بطرق مختلفة ويمكن دراسة الظواهر بالملاحظة والتجربة.',['صمم تجربة آمنة لدراسة الظل.','سجل ملاحظات عن اهتزاز مصدر صوت.'],'🔊'),
+    ]),
+    S('التربية الإسلامية','🌙',const Color(0xFFFFF2DF),[
+      L(g == 3 ? 'الإخلاص في العمل' : 'المسؤولية والإحسان','أحرص على أداء واجباتي بإتقان وأعامل الآخرين بإحسان.',['حلل موقفاً يحتاج إلى أمانة.','اكتب سلوكاً تطبقه يومياً.'],'🤲'),
+      L(g == 3 ? 'آداب الحوار' : 'التسامح واحترام الآخرين','أصغي للرأي الآخر وأناقش بأدب دون سخرية أو إساءة.',['اكتب قواعد حوار ناجح.','كيف تتصرف عند الاختلاف؟'],'🕊️'),
+    ]),
+    S('التربية المدنية','🏛️',const Color(0xFFF0EAFE),[
+      L(g == 3 ? 'المؤسسات والخدمات' : 'المواطنة والمشاركة','تسهم المؤسسات في تنظيم المجتمع وتقديم الخدمات للمواطنين.',['اذكر خدمة تقدمها مؤسسة في محيطك.','اقترح مبادرة مدرسية.'],'🏛️'),
+      L(g == 3 ? 'الحقوق والواجبات' : 'القانون وحماية الحقوق','تنظم القواعد الحياة المشتركة وتحمي حقوق الأفراد.',['حلل وضعية فيها حق وواجب.','لماذا نحتاج إلى قواعد مشتركة؟'],'⚖️'),
+    ]),
+    S('اللغة الفرنسية','🇫🇷',const Color(0xFFEAF1FF),[
+      L(g == 3 ? 'Se présenter' : g == 4 ? 'Décrire une personne' : 'Raconter une expérience','Je me présente et je donne des informations simples sur moi.', ['Écris un petit paragraphe pour te présenter.','Décris un camarade avec des phrases simples.'],'👋',language:'fr-FR'),
+      L(g == 3 ? 'À l’école' : g == 4 ? 'La vie quotidienne' : 'L’environnement et la nature','J’apprends le vocabulaire de l’école et les verbes utiles.', ['Écris cinq phrases sur ta journée.','Utilise trois verbes dans des phrases.'],'🏫',language:'fr-FR'),
+      L(g == 3 ? 'Lire et comprendre' : g == 4 ? 'Comprendre un petit texte' : 'Lire, résumer et exprimer son avis','Je lis un court texte et je repère les informations importantes.', ['Résume le texte avec tes mots.','Trouve le titre qui convient.'],'📘',language:'fr-FR'),
+    ],language:'fr-FR'),
+    S('اللغة الإنجليزية','🇬🇧',const Color(0xFFE7F8F8),[
+      L(g == 3 ? 'My daily routine' : g == 4 ? 'My town and directions' : 'The world around us','Learn useful words and build short connected sentences.', ['Write five sentences about your day.','Describe how to reach a familiar place.'],'🗓️',language:'en-US'),
+      L(g == 3 ? 'Food and healthy habits' : g == 4 ? 'Healthy lifestyle' : 'Science and discovery','Talk about food choices, habits and everyday activities.', ['Describe a balanced meal.','Write three healthy habits.'],'🥗',language:'en-US'),
+      L(g == 3 ? 'Reading a short text' : g == 4 ? 'Reading for information' : 'Reading and giving an opinion','Read carefully and identify the main idea and supporting details.', ['Write the main idea in your own words.','Find two details that support it.'],'📖',language:'en-US'),
+    ],language:'en-US'),
+    S('التاريخ والجغرافيا','🗺️',const Color(0xFFFFF0E5),[
+      L(g == 3 ? 'الخط الزمني' : g == 4 ? 'مصادر التاريخ والتسلسل الزمني' : 'محطات من تاريخ الجزائر','يساعد ترتيب الأحداث ومقارنة المصادر على فهم الماضي.',['أنشئ خطاً زمنياً لأحداث تاريخية درستها.','لماذا نقارن بين المصادر؟'],'⏳'),
+      L(g == 3 ? 'خريطة الجزائر' : g == 4 ? 'التضاريس والمناخ في الجزائر' : 'الأقاليم الطبيعية والموارد','تتنوع مناطق الجزائر طبيعياً ومناخياً من الساحل إلى الصحراء.',['قارن بين منطقتين طبيعيتين.','فسر اختلاف بعض الأنشطة حسب البيئة.'],'🇩🇿'),
+      L(g == 3 ? 'الاتجاهات والموقع' : g == 4 ? 'السكان والأنشطة الاقتصادية' : 'التنمية والأنشطة الاقتصادية','تساعد الخرائط والبيانات على فهم توزيع السكان والأنشطة.',['اقرأ خريطة مبسطة وحدد الاتجاهات.','اربط نشاطاً اقتصادياً بوسطه الطبيعي.'],'🧭'),
+    ]),
   ];
-  final islam = <SchoolLesson>[
-    const SchoolLesson('الصدق والأمانة', 'الصدق قول الحقيقة، والأمانة حفظ الحقوق وأداء الواجب.', ['اكتب موقفاً تظهر فيه الأمانة.', 'لماذا يثق الناس بالصادق؟'], visual: '🤝'),
-    const SchoolLesson('بر الوالدين', 'نحترم الوالدين ونساعدهما ونتحدث معهما بلطف.', ['اكتب ثلاث صور لبر الوالدين.', 'كيف تعتذر بأدب؟'], visual: '❤️'),
-    const SchoolLesson('النظافة', 'النظافة سلوك يومي يحافظ على الجسم والمكان.', ['اكتب عادات تحافظ بها على نظافة القسم.', 'لماذا نغسل أيدينا؟'], visual: '🧼'),
-  ];
-  final civ = <SchoolLesson>[
-    const SchoolLesson('حقوقي وواجباتي', 'لكل طفل حقوق مثل التعليم والحماية، وعليه واجبات مثل احترام الآخرين.', ['اذكر حقين وواجبين.', 'كيف تحترم حق زميلك في التعلم؟'], visual: '⚖️'),
-    const SchoolLesson('المواطنة', 'المواطن يشارك بإيجابية ويحافظ على الممتلكات العامة والبيئة.', ['كيف تحافظ على مدرستك؟', 'اكتب سلوكاً يخدم الحي.'], visual: '🏫'),
-  ];
-  final arts = <SchoolLesson>[
-    const SchoolLesson('الألوان والتكوين', 'تمنح الألوان العمل الفني إحساساً، ويمكن ترتيب الأشكال لصنع لوحة متوازنة.', ['ارسم منظراً طبيعياً بثلاثة ألوان.', 'ابتكر زخرفة من أشكال هندسية.'], visual: '🎨'),
-    const SchoolLesson('الإيقاع والحركة', 'يتكون الإيقاع من تتابع أصوات أو حركات بنمط متكرر.', ['ابتكر إيقاعاً بالتصفيق.', 'ارسم حركة رياضية تحبها.'], visual: '🎵'),
-  ];
-  final subjects = <SchoolSubject>[
-    SchoolSubject('اللغة العربية', '📚', const Color(0xFFFFEAF0), ar),
-    SchoolSubject('الرياضيات', '🧮', const Color(0xFFEAF0FF), math),
-    SchoolSubject('التربية العلمية والتكنولوجية', '🔬', const Color(0xFFE6F8F1), science),
-    SchoolSubject('التربية الإسلامية', '🌙', const Color(0xFFFFF2DF), islam),
-    SchoolSubject('التربية المدنية', '🏛️', const Color(0xFFF0EAFE), civ),
-    SchoolSubject('التربية الفنية', '🎨', const Color(0xFFFFEAF4), arts),
-  ];
-  if (g >= 3) {
-    subjects.add(SchoolSubject('اللغة الفرنسية', '🇫🇷', const Color(0xFFEAF1FF), [
-      const SchoolLesson('Les salutations', 'Bonjour : صباح الخير. Bonsoir : مساء الخير. Au revoir : إلى اللقاء.', ['Écris trois salutations en français.', 'Présente-toi en deux phrases.'], language: 'fr-FR', visual: '👋'),
-      const SchoolLesson('La famille', 'La famille : le père, la mère, le frère, la sœur.', ['Écris quatre mots de la famille.', 'Présente un membre de ta famille.'], language: 'fr-FR', visual: '👨‍👩‍👧'),
-      const SchoolLesson('Les nombres', 'Apprends à lire et écrire les nombres en français.', ['Écris les nombres de 1 à 10 en lettres.', 'Calcule: douze + huit.'], language: 'fr-FR', visual: '🔢'),
-    ], language: 'fr-FR'));
-    subjects.add(SchoolSubject('اللغة الإنجليزية', '🇬🇧', const Color(0xFFE7F8F8), [
-      const SchoolLesson('Greetings', 'Hello! Good morning! How are you? I am fine, thank you.', ['Write three greetings.', 'Introduce yourself in English.'], language: 'en-US', visual: '👋'),
-      const SchoolLesson('My family', 'Family words: father, mother, brother, sister.', ['Write four family words.', 'Write two sentences about your family.'], language: 'en-US', visual: '👨‍👩‍👧'),
-      const SchoolLesson('Numbers and colours', 'Learn number names and colour words in English.', ['Write numbers from one to ten.', 'Name five colours in English.'], language: 'en-US', visual: '🌈'),
-    ], language: 'en-US'));
-    subjects.add(SchoolSubject('التاريخ والجغرافيا', '🗺️', const Color(0xFFFFF0E5), [
-      const SchoolLesson('الزمن والتاريخ', 'يساعدنا الخط الزمني على ترتيب الأحداث من الأقدم إلى الأحدث.', ['رتب ثلاثة أحداث من حياتك زمنياً.', 'ما فائدة دراسة التاريخ؟'], visual: '⏳'),
-      const SchoolLesson('الخريطة والاتجاهات', 'الخريطة تمثيل مصغر لمكان، وتساعدنا الجهات الأصلية على تحديد المواقع.', ['ارسم الجهات الأربع.', 'حدد موقع مدرستك بالنسبة إلى منزلك.'], visual: '🧭'),
-      const SchoolLesson('الجزائر وطبيعتها', 'تتنوع تضاريس الجزائر بين الساحل والجبال والهضاب والصحراء.', ['اذكر ثلاثة مظاهر طبيعية في الجزائر.', 'صف منطقة جزائرية تعرفها.'], visual: '🇩🇿'),
-    ]));
-  }
-  return subjects;
+  return advanced;
 }
 
 class GradePage extends StatelessWidget {
@@ -474,15 +565,16 @@ class _LettersPageState extends State<LettersPage> {
       Row(children: [
         Expanded(child: OutlinedButton(onPressed: () => setState(() => index = (index - 1 + letters.length) % letters.length), child: const Text('السابق'))),
         const SizedBox(width: 12),
-        Expanded(child: FilledButton(onPressed: () => setState(() { index = (index + 1) % letters.length; if (index == 0) store.reward(english ? 'letters_en' : 'letters_ar'); }), child: const Text('التالي'))),
+        Expanded(child: FilledButton(onPressed: () => setState(() { index = (index + 1) % letters.length; if (index == 0) store.reward('letters_g${store.grade}_${english ? 'en' : 'ar'}'); }), child: const Text('التالي'))),
       ]),
     ])));
   }
 }
 
-class NumbersPage extends StatefulWidget { const NumbersPage({super.key}); @override State<NumbersPage> createState() => _NumbersPageState(); }
+class NumbersPage extends StatefulWidget { final int grade; const NumbersPage({this.grade = 1, super.key}); @override State<NumbersPage> createState() => _NumbersPageState(); }
 class _NumbersPageState extends State<NumbersPage> {
   int n = 0; bool english = false;
+  int get limit => widget.grade == 1 ? 20 : 100;
   @override
   Widget build(BuildContext context) => Scaffold(appBar: AppBar(title: const Text('عالم الأرقام')), body: Padding(padding: const EdgeInsets.all(18), child: Column(children: [
     SwitchListTile(title: const Text('الأرقام بالإنجليزية'), value: english, onChanged: (v) => setState(() => english = v)),
@@ -495,7 +587,7 @@ class _NumbersPageState extends State<NumbersPage> {
     Row(children: [
       Expanded(child: OutlinedButton(onPressed: () => setState(() => n = max(0, n - 1)), child: const Text('− السابق'))),
       const SizedBox(width: 10),
-      Expanded(child: FilledButton(onPressed: () => setState(() { n = (n + 1) % 101; if (n == 100) store.reward('numbers_0_100'); }), child: const Text('التالي +'))),
+      Expanded(child: FilledButton(onPressed: () => setState(() { n = (n + 1) % (limit + 1); if (n == limit) store.reward('numbers_g${widget.grade}_0_$limit'); }), child: const Text('التالي +'))),
     ]),
   ])));
 }
@@ -516,7 +608,7 @@ String _arabicNumber(int n) {
   return '${words[n % 10]} و${tens[n ~/ 10 * 10]}';
 }
 
-class MathPage extends StatefulWidget { const MathPage({super.key}); @override State<MathPage> createState() => _MathPageState(); }
+class MathPage extends StatefulWidget { final int grade; const MathPage({this.grade = 3, super.key}); @override State<MathPage> createState() => _MathPageState(); }
 class _MathPageState extends State<MathPage> {
   final random = Random(); final answer = TextEditingController();
   int a = 8, b = 4, result = 12, solved = 0; String op = '+', feedback = 'فكر جيداً ثم اكتب الناتج.';
@@ -525,11 +617,12 @@ class _MathPageState extends State<MathPage> {
   @override
   void dispose() { answer.dispose(); super.dispose(); }
   void _newQuestion() {
-    final operations = ['+', '-', '×', '÷'];
-    op = operations[random.nextInt(4)];
-    a = random.nextInt(30) + 2; b = random.nextInt(12) + 1;
+    final operations = widget.grade == 1 ? ['+', '-'] : widget.grade == 2 ? ['+', '-', '×'] : ['+', '-', '×', '÷'];
+    op = operations[random.nextInt(operations.length)];
+    final maxNumber = widget.grade == 1 ? 10 : widget.grade == 2 ? 100 : widget.grade <= 4 ? 300 : 1000;
+    a = random.nextInt(maxNumber) + 2; b = random.nextInt(widget.grade == 1 ? 5 : widget.grade == 2 ? 12 : 12) + 1;
     if (op == '-') { if (b > a) { final t = a; a = b; b = t; } result = a - b; }
-    else if (op == '×') { a = random.nextInt(12) + 2; b = random.nextInt(10) + 2; result = a * b; }
+    else if (op == '×') { a = random.nextInt(widget.grade <= 2 ? 5 : widget.grade <= 4 ? 12 : 25) + 2; b = random.nextInt(widget.grade <= 2 ? 5 : 12) + 2; result = a * b; }
     else if (op == '÷') { a = b * (random.nextInt(10) + 1); result = a ~/ b; }
     else { result = a + b; }
     answer.clear(); feedback = 'حل العملية بنفسك، ثم تحقق من إجابتك.';
@@ -538,9 +631,10 @@ class _MathPageState extends State<MathPage> {
     final v = int.tryParse(answer.text.trim());
     if (v == null) { setState(() => feedback = 'اكتب عدداً صحيحاً أولاً.'); return; }
     if (v == result) {
-      solved++; if (solved % 3 == 0) store.reward('math_set_$solved');
-      setState(() { feedback = 'إجابة صحيحة! أحسنت يا بطل ⭐'; _newQuestion(); });
+      solved++; if (solved % 3 == 0) store.reward('math_g${widget.grade}_set_$solved');
+      setState(() { feedback = 'إجابة صحيحة! أحسنت يا بطل ⭐'; answer.clear(); });
       speech.say('أحسنت، إجابة صحيحة', lang: 'ar-DZ');
+      Future.delayed(const Duration(milliseconds: 900), () { if (mounted) setState(_newQuestion); });
     } else { setState(() => feedback = 'ليست هذه النتيجة. أعد المحاولة وفكر في العملية.'); }
   }
   @override
@@ -619,24 +713,72 @@ const stories = [
   Story('نجمة فوق الصحراء',['في ليلة صافية، جلس طفل مع جده في الصحراء يتأملان السماء.','أشار الجد إلى النجوم وشرح أن العلماء يدرسونها بالتلسكوبات.','قرر الطفل أن يتعلم العلوم ليكتشف أسرار الكون.'],['🏜️🌌','👴🔭','🌟🚀'],'الفضول وحب التعلم بداية الاكتشاف.'),
   Story('مغامرة في الغابة',['انطلق ثلاثة أصدقاء في نزهة مع أسرهم، والتزموا بالبقاء في المسار الآمن.','شاهدوا آثار أقدام وطيوراً وأشجاراً متنوعة، وسجلوا ملاحظاتهم في دفتر.','عادوا دون إيذاء أي كائن، وتعلموا أن الملاحظة تحترم الطبيعة.'],['🌲🥾','🐾🦜','📓🌳'],'اكتشف الطبيعة دون الإضرار بها.'),
   Story('الساعة التي لا تتوقف',['كانت نور تتأخر عن المدرسة لأنها لا تستعد في الوقت المناسب.','صنعت جدولاً بسيطاً: تجهيز الحقيبة مساءً، والنوم مبكراً، والاستيقاظ في موعد ثابت.','أصبحت تصل بهدوء، ووجدت وقتاً للقراءة واللعب أيضاً.'],['⏰👧','🎒📋','🏫😊'],'تنظيم الوقت يساعدنا على النجاح.'),
+  Story('العصفور الذي بنى عشه',['لاحظ طفل عصفوراً يجمع أعواداً صغيرة بين أغصان شجرة.','عاد العصفور مرات كثيرة، وكان يضيف عوداً في كل مرة حتى أصبح العش متماسكاً.','فهم الطفل أن العمل الصغير المتكرر يصنع إنجازاً كبيراً.'],['🐦🌳','🪹🍃','🌳🏡'],'الصبر والمثابرة يساعدان على إتمام العمل.'),
+  Story('مفتاح الحديقة',['وجدت طفلة حديقة الحي مغلقة بسبب إهمالها.','جمعت أصدقاءها ونظموا حملة صغيرة لإزالة الأوراق وسقي الأزهار بمساعدة الكبار.','عادت الحديقة مكاناً جميلاً يلعب فيه الجميع ويحافظون عليه.'],['🌿🔒','🧤🧹','🌷🌳'],'المكان العام مسؤولية مشتركة.'),
+  Story('المخترع الصغير',['سأل تلميذ نفسه كيف يحمل الماء إلى نبتة بعيدة دون أن يسكبه.','رسم فكرة أنبوب صغير ووعاء مثقوب، ثم ناقشها مع معلمه وجرب نموذجاً آمناً.','لم تكن المحاولة الأولى مثالية، لكنه عدّل فكرته وتعلم من التجربة.'],['💡🧒','📝🧪','🌱💧'],'التجربة والتعديل طريق الابتكار.'),
+  Story('رسالة من الواحة',['زار تلاميذ واحة مع معلمهم ولاحظوا كيف تستعمل المياه بحكمة.','سجلوا ملاحظاتهم عن النخيل والتربة وطرق الري، وقارنوا بين الظل والشمس.','عادوا إلى المدرسة واقترحوا حملة لتوفير الماء في ساحة المؤسسة.'],['🏜️🌴','📒💧','🏫🌱'],'الملاحظة تقود إلى حلول نافعة.'),
+  Story('مشروع الطاقة النظيفة',['بحث فريق من التلاميذ عن طرق تقليل استهلاك الطاقة في المدرسة.','جمعوا بيانات عن الإضاءة والتهوية، ثم صمموا ملصقات تذكّر بإطفاء المصابيح غير المستعملة.','عرض الفريق نتائجه، وتعلم أن التغيير يبدأ بخطوات مدروسة وتعاون الجميع.'],['🏫🔎','📊💡','🌍☀️'],'المعرفة والعمل الجماعي يساعدان على حماية الموارد.'),
+  Story('سر الخريطة القديمة',['عثر فريق المدرسة على خريطة قديمة للمنطقة في مكتبة المؤسسة.','قارن التلاميذ الخريطة بصور حديثة وسألوا عن أسباب تغير بعض الأماكن.','اكتشفوا أن الخرائط مصادر تساعدنا على فهم المكان وتغيره عبر الزمن.'],['🗺️📜','🔎🏘️','📚🧭'],'البحث والمقارنة يساعدان على فهم التاريخ والجغرافيا.'),
+  Story('فريق الحلول الذكية',['لاحظ التلاميذ أن بعض مياه الأمطار تضيع في ساحة المدرسة.','رسموا نموذجاً يوضح كيف يمكن جمع مياه المطر في خزان آمن لاستعمالها في سقي النباتات.','عرضوا فكرتهم على المعلم وتعلموا أن الحل الجيد يبدأ بملاحظة مشكلة حقيقية.'],['🌧️🏫','📝💧','🌱🤝'],'حوّل الملاحظة إلى فكرة نافعة.'),
 ];
 
 class StoriesPage extends StatelessWidget {
-  const StoriesPage({super.key});
+  final int grade;
+  const StoriesPage({this.grade = 1, super.key});
   @override
-  Widget build(BuildContext context) => Scaffold(appBar: AppBar(title: const Text('مكتبتي المصوّرة')), body: GridView.builder(
-    padding: const EdgeInsets.all(15), itemCount: stories.length, gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 2, crossAxisSpacing: 12, mainAxisSpacing: 12, childAspectRatio: .88),
-    itemBuilder: (context, i) => InkWell(onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => StoryReader(story: stories[i], index: i))), child: Container(decoration: BoxDecoration(color: [const Color(0xFFFFEAF0), const Color(0xFFE8F4FF), const Color(0xFFEAF8EF), const Color(0xFFFFF1DF)][i % 4], borderRadius: BorderRadius.circular(20)), padding: const EdgeInsets.all(12), child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [Text(stories[i].pictures.first, style: const TextStyle(fontSize: 40)), const SizedBox(height: 9), Text(stories[i].title, textAlign: TextAlign.center, style: const TextStyle(color: navy, fontWeight: FontWeight.w900)), const SizedBox(height: 5), const Text('افتح الكتاب ←', style: TextStyle(color: purple, fontSize: 11, fontWeight: FontWeight.bold))]))),
+  Widget build(BuildContext context) {
+    final storyIds = <int, List<int>>{1: [0, 1, 10], 2: [2, 5, 11], 3: [3, 8, 12], 4: [7, 9, 13], 5: [14, 15, 16]};
+    final selectedIds = storyIds[grade] ?? [0, 1, 10];
+    final visibleStories = selectedIds.map((i) => stories[i]).toList();
+    return Scaffold(appBar: AppBar(title: const Text('مكتبتي المصوّرة')), body: GridView.builder(
+    padding: const EdgeInsets.all(15), itemCount: visibleStories.length, gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 2, crossAxisSpacing: 12, mainAxisSpacing: 12, childAspectRatio: .88),
+    itemBuilder: (context, i) => InkWell(onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => StoryReader(story: visibleStories[i], index: selectedIds[i], grade: grade))), child: Container(decoration: BoxDecoration(color: [const Color(0xFFFFEAF0), const Color(0xFFE8F4FF), const Color(0xFFEAF8EF), const Color(0xFFFFF1DF)][i % 4], borderRadius: BorderRadius.circular(20)), padding: const EdgeInsets.all(12), child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [SizedBox(height: 112, width: double.infinity, child: CustomPaint(painter: StoryArtPainter(scene: selectedIds[i], page: 0))), const SizedBox(height: 9), Text(visibleStories[i].title, textAlign: TextAlign.center, style: const TextStyle(color: navy, fontWeight: FontWeight.w900)), const SizedBox(height: 5), const Text('افتح الكتاب ←', style: TextStyle(color: purple, fontSize: 11, fontWeight: FontWeight.bold))]))),
   ));
+  }
 }
-class StoryReader extends StatefulWidget { final Story story; final int index; const StoryReader({required this.story, required this.index, super.key}); @override State<StoryReader> createState() => _StoryReaderState(); }
+class StoryArtPainter extends CustomPainter {
+  final int scene, page;
+  StoryArtPainter({required this.scene, required this.page});
+  @override void paint(Canvas canvas, Size size) {
+    final sx=size.width/320, sy=size.height/190; canvas.save(); canvas.scale(sx,sy);
+    final skyColor=[const Color(0xFFDDF3FF),const Color(0xFFFFEBCF),const Color(0xFFE4F6E7),const Color(0xFFE9E2FF)][scene%4];
+    canvas.drawRRect(RRect.fromRectAndRadius(const Rect.fromLTWH(3,3,314,184),const Radius.circular(20)),Paint()..color=skyColor);
+    canvas.drawCircle(const Offset(270,35),20,Paint()..color=const Color(0xFFFFC94D));
+    final ground=Paint()..color=const Color(0xFF82C88D); canvas.drawOval(const Rect.fromLTWH(-15,135,350,80),ground);
+    final trunk=Paint()..color=const Color(0xFF9A633E); final leaf=Paint()..color=const Color(0xFF3FA66B);
+    if (scene%5==0 || scene%5==1) {
+      canvas.drawRRect(RRect.fromRectAndRadius(const Rect.fromLTWH(72,83,15,75),const Radius.circular(7)),trunk);
+      canvas.drawCircle(const Offset(80,68),38,leaf); canvas.drawCircle(const Offset(53,84),25,Paint()..color=const Color(0xFF65BE79));
+      canvas.drawCircle(const Offset(105,85),25,Paint()..color=const Color(0xFF65BE79));
+    } else if (scene%5==2) {
+      final water=Paint()..color=const Color(0xFF64BDEB); canvas.drawOval(const Rect.fromLTWH(35,125,250,35),water);
+      canvas.drawCircle(const Offset(100,108),17,Paint()..color=const Color(0xFF6F8EAD)); canvas.drawCircle(const Offset(145,105),13,Paint()..color=const Color(0xFF6F8EAD));
+    } else if (scene%5==3) {
+      canvas.drawRRect(RRect.fromRectAndRadius(const Rect.fromLTWH(100,76,120,85),const Radius.circular(8)),Paint()..color=const Color(0xFFFFD28A));
+      final roof=Path()..moveTo(88,80)..lineTo(160,25)..lineTo(232,80)..close(); canvas.drawPath(roof,Paint()..color=const Color(0xFFD77B68));
+      canvas.drawRect(const Rect.fromLTWH(145,112,30,49),Paint()..color=const Color(0xFF8B6049));
+    } else {
+      canvas.drawCircle(const Offset(155,92),35,Paint()..color=const Color(0xFFFFD1A8));
+      canvas.drawCircle(const Offset(144,88),4,Paint()..color=navy); canvas.drawCircle(const Offset(166,88),4,Paint()..color=navy);
+      canvas.drawArc(const Rect.fromLTWH(143,91,25,17),0,pi, false, Paint()..color=navy..style=PaintingStyle.stroke..strokeWidth=2);
+      final outfit = store.gender == 'بنت' ? const Color(0xFFB07BD8) : store.gender == 'ولد' ? const Color(0xFF4D91C9) : const Color(0xFF7B8CE0);
+      canvas.drawRRect(RRect.fromRectAndRadius(const Rect.fromLTWH(119,125,72,48),const Radius.circular(18)),Paint()..color=outfit);
+    }
+    // Small decorative book-page frame and page marker.
+    canvas.drawRRect(RRect.fromRectAndRadius(const Rect.fromLTWH(8,8,304,174),const Radius.circular(17)),Paint()..color=Colors.white..style=PaintingStyle.stroke..strokeWidth=2);
+    canvas.restore();
+  }
+  @override bool shouldRepaint(covariant StoryArtPainter old) => old.scene!=scene || old.page!=page;
+}
+
+class StoryReader extends StatefulWidget { final Story story; final int index; final int grade; const StoryReader({required this.story, required this.index, this.grade = 1, super.key}); @override State<StoryReader> createState() => _StoryReaderState(); }
 class _StoryReaderState extends State<StoryReader> {
   int page = 0;
   @override
   Widget build(BuildContext context) => Scaffold(appBar: AppBar(title: const Text('قارئ القصص')), body: Padding(padding: const EdgeInsets.all(18), child: Column(children: [
     Expanded(child: Container(width: double.infinity, padding: const EdgeInsets.all(22), decoration: BoxDecoration(gradient: const LinearGradient(colors: [Color(0xFFFFF0E4), Color(0xFFF0EAFE)]), borderRadius: BorderRadius.circular(25), border: Border.all(color: orange.withOpacity(.3), width: 2)), child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
       Text(widget.story.title, textAlign: TextAlign.center, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: navy)),
-      const SizedBox(height: 25), Text(widget.story.pictures[page], style: const TextStyle(fontSize: 68)),
+      const SizedBox(height: 14), SizedBox(height: 190, width: double.infinity, child: CustomPaint(painter: StoryArtPainter(scene: widget.index, page: page))),
       const SizedBox(height: 25), Text(widget.story.pages[page], textAlign: TextAlign.center, style: const TextStyle(fontSize: 18, height: 1.8, color: navy)),
       const SizedBox(height: 20), Text('الصفحة ${page + 1} / ${widget.story.pages.length}', style: const TextStyle(color: purple, fontWeight: FontWeight.bold)),
     ]))),
@@ -646,7 +788,7 @@ class _StoryReaderState extends State<StoryReader> {
       const SizedBox(width: 9),
       Expanded(child: OutlinedButton.icon(onPressed: () => speech.say(widget.story.pages[page]), icon: const Icon(Icons.volume_up), label: const Text('استمع'))),
       const SizedBox(width: 9),
-      Expanded(child: FilledButton(onPressed: () { if (page < widget.story.pages.length - 1) { setState(() => page++); } else { store.reward('story_${widget.index}'); ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('أكملت القصة! ⭐'))); } }, child: Text(page == widget.story.pages.length - 1 ? 'أنهيت' : 'التالي'))),
+      Expanded(child: FilledButton(onPressed: () { if (page < widget.story.pages.length - 1) { setState(() => page++); } else { store.reward('story_g${widget.grade}_${widget.index}'); ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('أكملت القصة! ⭐'))); } }, child: Text(page == widget.story.pages.length - 1 ? 'أنهيت' : 'التالي'))),
     ]),
     if (page == widget.story.pages.length - 1) Padding(padding: const EdgeInsets.only(top: 9), child: Text('العبرة: ${widget.story.moral}', textAlign: TextAlign.center, style: const TextStyle(color: navy, fontWeight: FontWeight.bold))),
   ])));
@@ -656,7 +798,8 @@ class _StoryReaderState extends State<StoryReader> {
 
 /// تجربة تفاعلية: الطفل يزرع البذرة ويسقيها ويوفر لها الضوء بلمس الشاشة.
 class PlantGrowthPage extends StatefulWidget {
-  const PlantGrowthPage({super.key});
+  final int grade;
+  const PlantGrowthPage({this.grade = 1, super.key});
   @override
   State<PlantGrowthPage> createState() => _PlantGrowthPageState();
 }
@@ -699,8 +842,7 @@ class _PlantGrowthPageState extends State<PlantGrowthPage> {
     setState(() => waterDrops++);
     if (waterDrops >= 4 && sunlight && !completed) {
       completed = true;
-      store.reward('science_plant_interactive');
-      store.reward('science_3');
+      store.reward('science_g${widget.grade}_plant_interactive');
       speech.say('أحسنت! نمت نبتتك وأزهرت. لقد تعلمت أن النبات يحتاج إلى الماء والضوء.');
     } else {
       speech.say('وصل الماء إلى البذرة. تابع ملاحظتك.');
@@ -794,7 +936,7 @@ class _PlantGrowthPageState extends State<PlantGrowthPage> {
                 const SizedBox(height: 12),
                 ClipRRect(
                   borderRadius: BorderRadius.circular(20),
-                  child: LinearProgressIndicator(value: progress.clamp(0.0, 1.0), minHeight: 10, backgroundColor: Colors.white, color: turquoise),
+                  child: LinearProgressIndicator(value: progress.clamp(0.0, 1.0).toDouble(), minHeight: 10, backgroundColor: Colors.white, color: turquoise),
                 ),
                 const SizedBox(height: 5),
                 Text('تقدم المغامرة: ${(progress.clamp(0.0, 1.0) * 100).round()}%', style: const TextStyle(color: navy, fontWeight: FontWeight.bold)),
@@ -907,6 +1049,106 @@ class _PlantAction extends StatelessWidget {
   );
 }
 
+class MagnetPlayPage extends StatefulWidget {
+  final int grade;
+  const MagnetPlayPage({required this.grade, super.key});
+  @override State<MagnetPlayPage> createState() => _MagnetPlayPageState();
+}
+class _MagnetPlayPageState extends State<MagnetPlayPage> {
+  final items = const [
+    ['📎','مشبك'], ['🪙','قطعة نقدية'], ['🧻','ورق'], ['🧸','لعبة قماشية'], ['🔩','مسمار'], ['🪵','خشب'],
+  ];
+  final magnetic = const [true, false, false, false, true, false];
+  final checked = <int>{};
+  final attracted = <int>{};
+  String feedback = 'اسحب كل غرض إلى المغناطيس ولاحظ ما يحدث.';
+  void drop(int i) {
+    if (checked.contains(i)) return;
+    setState(() {
+      checked.add(i);
+      if (magnetic[i]) { attracted.add(i); feedback = 'اقترب الغرض من المغناطيس! سجّل ملاحظتك.'; }
+      else { feedback = 'لم ينجذب هذا الغرض. جرّب غرضاً آخر.'; }
+    });
+    if (checked.length == items.length) store.reward('science_g${widget.grade}_magnet_interactive');
+  }
+  @override Widget build(BuildContext context) => Scaffold(appBar: AppBar(title: const Text('مغامرة المغناطيس')), body: ListView(padding: const EdgeInsets.all(16), children: [
+    _infoBlock('🧲 مهمة الباحث', 'اسحب الأغراض واحداً تلو الآخر إلى المغناطيس. لا تظهر النتيجة قبل أن تجرب.'),
+    DragTarget<int>(onWillAcceptWithDetails: (d) => !checked.contains(d.data), onAcceptWithDetails: (d) => drop(d.data), builder: (context, candidates, rejected) => AnimatedContainer(duration: const Duration(milliseconds: 180), height: 125, decoration: BoxDecoration(color: candidates.isNotEmpty ? const Color(0xFFD7F6E8) : const Color(0xFFEAF1FF), borderRadius: BorderRadius.circular(22), border: Border.all(color: purple, width: candidates.isNotEmpty ? 3 : 1)), child: const Column(mainAxisAlignment: MainAxisAlignment.center, children: [Text('🧲', style: TextStyle(fontSize: 55)), Text('أسقط الغرض هنا', style: TextStyle(color: navy, fontWeight: FontWeight.w900))]))),
+    const SizedBox(height: 12),
+    Text(feedback, textAlign: TextAlign.center, style: const TextStyle(color: navy, fontWeight: FontWeight.bold)),
+    const SizedBox(height: 12),
+    GridView.builder(shrinkWrap: true, physics: const NeverScrollableScrollPhysics(), itemCount: items.length, gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 3, crossAxisSpacing: 9, mainAxisSpacing: 9), itemBuilder: (context, i) => Draggable<int>(data: i, feedback: Material(color: Colors.transparent, child: Text(items[i][0], style: const TextStyle(fontSize: 48))), childWhenDragging: Opacity(opacity: .25, child: _magnetItem(i)), child: _magnetItem(i))),
+    Text('تم فحص ${checked.length} من ${items.length} أغراض', textAlign: TextAlign.center, style: const TextStyle(color: purple, fontWeight: FontWeight.bold)),
+    if (checked.length == items.length) _infoBlock('🔎 استنتاجك', 'قارن الأغراض التي انجذبت بتلك التي لم تنجذب. المغناطيس يجذب مواد معينة مثل الحديد والصلب، وليس كل المعادن.'),
+    OutlinedButton.icon(onPressed: () => setState(() { checked.clear(); attracted.clear(); feedback = 'اسحب كل غرض إلى المغناطيس ولاحظ ما يحدث.'; }), icon: const Icon(Icons.refresh), label: const Text('إعادة التجربة')),
+  ]));
+  Widget _magnetItem(int i) => Container(decoration: BoxDecoration(color: checked.contains(i) ? const Color(0xFFE6F7EE) : Colors.white, borderRadius: BorderRadius.circular(15), border: Border.all(color: purple.withOpacity(.15))), child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [Text(items[i][0], style: const TextStyle(fontSize: 35)), Text(checked.contains(i) ? (attracted.contains(i) ? 'انجذب' : 'لم ينجذب') : items[i][1], style: const TextStyle(fontSize: 11, color: navy, fontWeight: FontWeight.bold))]));
+}
+
+class FloatSinkPage extends StatefulWidget {
+  final int grade;
+  const FloatSinkPage({required this.grade, super.key});
+  @override State<FloatSinkPage> createState() => _FloatSinkPageState();
+}
+class _FloatSinkPageState extends State<FloatSinkPage> {
+  final items = const [['🪵','قطعة خشب',true],['🪨','حجر',false],['🍃','ورقة شجر',true],['🔑','مفتاح معدني',false],['🧽','إسفنجة',true],['🪙','قطعة معدنية',false]];
+  final checked = <int>{};
+  final floating = <int>{};
+  final sinking = <int>{};
+  void drop(int i) {
+    if (checked.contains(i)) return;
+    setState(() { checked.add(i); if (items[i][2] == true) { floating.add(i); } else { sinking.add(i); } });
+    if (checked.length == items.length) store.reward('science_g${widget.grade}_float_interactive');
+  }
+  @override Widget build(BuildContext context) => Scaffold(appBar: AppBar(title: const Text('تجربة الطفو والغرق')), body: ListView(padding: const EdgeInsets.all(16), children: [
+    _infoBlock('💧 سؤال التجربة', 'توقع ما سيحدث لكل غرض، ثم اسحبه إلى حوض الماء لتختبر توقعك.'),
+    DragTarget<int>(onWillAcceptWithDetails: (d) => !checked.contains(d.data), onAcceptWithDetails: (d) => drop(d.data), builder: (context, candidates, rejected) => Container(height: 190, decoration: BoxDecoration(color: const Color(0xFFBDEBFA), borderRadius: BorderRadius.circular(22), border: Border.all(color: Colors.lightBlue, width: 2)), child: Column(children: [const Padding(padding: EdgeInsets.all(8), child: Text('سطح الماء', style: TextStyle(color: navy, fontWeight: FontWeight.w900))), Expanded(child: Row(mainAxisAlignment: MainAxisAlignment.spaceAround, children: floating.map((i) => Text(items[i][0] as String, style: const TextStyle(fontSize: 34))).toList())), Container(height: 4, color: Colors.blueAccent), Expanded(child: Row(mainAxisAlignment: MainAxisAlignment.spaceAround, children: sinking.map((i) => Text(items[i][0] as String, style: const TextStyle(fontSize: 30))).toList()))]))),
+    const SizedBox(height: 12),
+    const Text('اسحب الأغراض إلى حوض الماء', textAlign: TextAlign.center, style: TextStyle(color: navy, fontWeight: FontWeight.bold)),
+    const SizedBox(height: 10),
+    GridView.builder(shrinkWrap: true, physics: const NeverScrollableScrollPhysics(), itemCount: items.length, gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 3, crossAxisSpacing: 9, mainAxisSpacing: 9), itemBuilder: (context, i) => Draggable<int>(data: i, feedback: Material(color: Colors.transparent, child: Text(items[i][0] as String, style: const TextStyle(fontSize: 48))), childWhenDragging: Opacity(opacity: .2, child: _floatItem(i)), child: _floatItem(i))),
+    Text('اختبرت ${checked.length} من ${items.length} أغراض', textAlign: TextAlign.center, style: const TextStyle(color: purple, fontWeight: FontWeight.bold)),
+    if (checked.length == items.length) _infoBlock('🔬 ماذا لاحظت؟', 'ليست الكتلة وحدها ما يحدد الطفو؛ تؤثر كثافة الجسم وشكله وحجمه مقارنة بالماء. دوّن أي نتيجة فاجأتك.'),
+    OutlinedButton.icon(onPressed: () => setState(() { checked.clear(); floating.clear(); sinking.clear(); }), icon: const Icon(Icons.refresh), label: const Text('إعادة التجربة')),
+  ]));
+  Widget _floatItem(int i) => Container(decoration: BoxDecoration(color: checked.contains(i) ? const Color(0xFFE6F7EE) : Colors.white, borderRadius: BorderRadius.circular(15), border: Border.all(color: turquoise.withOpacity(.2))), child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [Text(items[i][0] as String, style: const TextStyle(fontSize: 34)), Text(checked.contains(i) ? 'تم الاختبار' : items[i][1] as String, style: const TextStyle(fontSize: 11, color: navy, fontWeight: FontWeight.bold))]));
+}
+
+class WaterCyclePage extends StatefulWidget {
+  final int grade;
+  const WaterCyclePage({required this.grade, super.key});
+  @override State<WaterCyclePage> createState() => _WaterCyclePageState();
+}
+class _WaterCyclePageState extends State<WaterCyclePage> {
+  bool sun = false, vapor = false, cloud = false, rain = false;
+  String message = 'ابدأ بتسليط أشعة الشمس على سطح الماء.';
+  void step(int n) {
+    setState(() {
+      if (n == 0) { sun = true; message = 'دفّأت الشمس الماء. المس سطح الماء لتبدأ عملية التبخر.'; }
+      if (n == 1 && sun) { vapor = true; message = 'ارتفع بخار الماء إلى أعلى. اضغط على السحب لتجميعه.'; }
+      if (n == 2 && vapor) { cloud = true; message = 'تجمّع بخار الماء وتكوّنت السحب. اضغط على السحابة لترى الهطول.'; }
+      if (n == 3 && cloud) { rain = true; message = 'عاد الماء إلى الأرض على شكل مطر. اكتملت الدورة!'; }
+    });
+    if (rain) store.reward('science_g${widget.grade}_water_cycle_interactive');
+  }
+  @override Widget build(BuildContext context) => Scaffold(appBar: AppBar(title: const Text('اصنع دورة الماء')), body: ListView(padding: const EdgeInsets.all(16), children: [
+    _infoBlock('🌦️ مهمتك', 'نفّذ مراحل دورة الماء بالترتيب. كل لمسة تغيّر المشهد وتكشف مرحلة جديدة.'),
+    Container(height: 250, decoration: BoxDecoration(color: const Color(0xFFE4F5FF), borderRadius: BorderRadius.circular(22)), child: Stack(children: [
+      Positioned(right: 22, top: 18, child: GestureDetector(onTap: () => step(0), child: Text(sun ? '☀️' : '🌤️', style: const TextStyle(fontSize: 53)))),
+      Positioned(left: 22, top: 34, child: GestureDetector(onTap: () => step(2), child: Text(cloud ? '🌧️' : '☁️', style: const TextStyle(fontSize: 58)))),
+      if (vapor) const Positioned(left: 125, top: 75, child: Text('〰️ 〰️ 〰️', style: TextStyle(fontSize: 27, color: Colors.blue))),
+      Positioned(left: 0, right: 0, bottom: 0, child: GestureDetector(onTap: () => step(1), child: Container(height: 78, decoration: const BoxDecoration(color: Color(0xFF54AEE0), borderRadius: BorderRadius.vertical(bottom: Radius.circular(22))), child: Center(child: Text(rain ? '🌊💧🌱' : '🌊', style: const TextStyle(fontSize: 43)))))),
+      if (rain) const Positioned(left: 0, right: 0, bottom: 82, child: Text('💧  💧  💧  💧', textAlign: TextAlign.center, style: TextStyle(fontSize: 26))),
+    ])),
+    const SizedBox(height: 12),
+    Text(message, textAlign: TextAlign.center, style: const TextStyle(color: navy, fontWeight: FontWeight.w900, height: 1.5)),
+    const SizedBox(height: 12),
+    Wrap(spacing: 8, runSpacing: 8, alignment: WrapAlignment.center, children: [OutlinedButton(onPressed: () => step(0), child: const Text('الشمس')), OutlinedButton(onPressed: () => step(1), child: const Text('الماء')), OutlinedButton(onPressed: () => step(2), child: const Text('السحب')), FilledButton(onPressed: () => step(3), child: const Text('المطر'))]),
+    if (rain) _infoBlock('📘 استنتاج', 'تسخّن الشمس الماء فيتبخر، ثم يبرد البخار ويتكاثف في السحب، وبعدها يهطل الماء ويعود إلى الأرض. هذه دورة الماء في الطبيعة.'),
+    OutlinedButton.icon(onPressed: () => setState(() { sun=false; vapor=false; cloud=false; rain=false; message='ابدأ بتسليط أشعة الشمس على سطح الماء.'; }), icon: const Icon(Icons.refresh), label: const Text('أعد دورة الماء')),
+  ]));
+}
+
 class ScienceExperiment { final String title, question, steps, observation, conclusion, emoji; const ScienceExperiment(this.title,this.question,this.steps,this.observation,this.conclusion,this.emoji); }
 const experiments = [
   ScienceExperiment('الفلفل والصابون','ماذا يحدث عندما يلامس الصابون ماءً يحتوي على فلفل؟','ضع ماءً في طبق مسطح، وانثر قليلاً من الفلفل على السطح. المس الماء بعود قطني عليه نقطة صابون.', 'يتحرك الفلفل مبتعداً عن موضع الصابون.', 'الصابون يغيّر التوتر السطحي للماء. لا تضع الخليط في العين أو الفم.','🧼'),
@@ -924,17 +1166,39 @@ const experiments = [
 ];
 
 class ScienceLabPage extends StatelessWidget {
-  const ScienceLabPage({super.key});
+  final int grade;
+  const ScienceLabPage({this.grade = 1, super.key});
   @override
-  Widget build(BuildContext context) => Scaffold(appBar: AppBar(title: const Text('مختبر العلوم الصغير')), body: ListView(padding: const EdgeInsets.all(16), children: [
-    Container(padding: const EdgeInsets.all(17), decoration: BoxDecoration(gradient: const LinearGradient(colors: [Color(0xFF1A9C91), Color(0xFF57C9B2)]), borderRadius: BorderRadius.circular(22)), child: const Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text('🔬 عالم التجارب', style: TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w900)), Text('لاحظ، توقّع، جرّب بأمان، ثم سجّل ما اكتشفته.', style: TextStyle(color: Colors.white))])),
-    const SizedBox(height: 14),
-    const Text('تنبيه: نفّذ التجارب بإشراف شخص بالغ. لا تذق المواد ولا تلمس الكهرباء أو النار.', style: TextStyle(color: Colors.redAccent, fontWeight: FontWeight.bold)),
-    const SizedBox(height: 12),
-    ...List.generate(experiments.length, (i) => _menuCard(context, experiments[i].title, experiments[i].emoji, store.completed.contains('science_$i') ? 'اكتُشفت ⭐' : 'سؤال وتجربة وملاحظة', () => Navigator.push(context, MaterialPageRoute(builder: (_) => i == 3 ? const PlantGrowthPage() : ExperimentPage(experiment: experiments[i], index: i))))),
-  ]));
+  Widget build(BuildContext context) {
+    const byGrade = <int, List<int>>{
+      1: [3, 2],
+      2: [7, 1],
+      3: [0, 4, 6],
+      4: [5, 9],
+      5: [8, 10, 11],
+    };
+    final ids = byGrade[grade] ?? byGrade[1]!;
+    return Scaffold(appBar: AppBar(title: const Text('مختبر العلوم الصغير')), body: ListView(padding: const EdgeInsets.all(16), children: [
+      Container(padding: const EdgeInsets.all(17), decoration: BoxDecoration(gradient: const LinearGradient(colors: [Color(0xFF1A9C91), Color(0xFF57C9B2)]), borderRadius: BorderRadius.circular(22)), child: const Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text('🔬 عالم التجارب', style: TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w900)), Text('لاحظ، توقّع، جرّب بأمان، ثم سجّل ما اكتشفته.', style: TextStyle(color: Colors.white))])),
+      const SizedBox(height: 14),
+      const Text('تنبيه: نفّذ التجارب بإشراف شخص بالغ. لا تذق المواد ولا تلمس الكهرباء أو النار.', style: TextStyle(color: Colors.redAccent, fontWeight: FontWeight.bold)),
+      const SizedBox(height: 12),
+      ...ids.map((i) {
+        final id = i == 3 ? 'science_g${grade}_plant_interactive' : i == 7 ? 'science_g${grade}_float_interactive' : i == 4 ? 'science_g${grade}_magnet_interactive' : i == 8 ? 'science_g${grade}_water_cycle_interactive' : 'science_g${grade}_$i';
+        return _menuCard(context, experiments[i].title, experiments[i].emoji, store.completed.contains(id) ? 'اكتُشفت ⭐' : 'سؤال وتجربة وملاحظة', () {
+          final Widget page = i == 3 ? PlantGrowthPage(grade: grade)
+              : i == 7 ? FloatSinkPage(grade: grade)
+              : i == 4 ? MagnetPlayPage(grade: grade)
+              : i == 8 ? WaterCyclePage(grade: grade)
+              : ExperimentPage(experiment: experiments[i], index: i, grade: grade);
+          Navigator.push(context, MaterialPageRoute(builder: (_) => page));
+        });
+      }),
+    ]));
+  }
 }
-class ExperimentPage extends StatefulWidget { final ScienceExperiment experiment; final int index; const ExperimentPage({required this.experiment, required this.index, super.key}); @override State<ExperimentPage> createState() => _ExperimentPageState(); }
+
+class ExperimentPage extends StatefulWidget { final ScienceExperiment experiment; final int index; final int grade; const ExperimentPage({required this.experiment, required this.index, this.grade = 1, super.key}); @override State<ExperimentPage> createState() => _ExperimentPageState(); }
 class _ExperimentPageState extends State<ExperimentPage> {
   final prediction = TextEditingController(); final observation = TextEditingController();
   @override
@@ -956,9 +1220,9 @@ class _ExperimentPageState extends State<ExperimentPage> {
     _infoBlock('💡 ماذا نتعلم؟', widget.experiment.conclusion),
     FilledButton.icon(onPressed: () {
       if (prediction.text.trim().isEmpty || observation.text.trim().isEmpty) { ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('اكتب توقعك وملاحظتك أولاً.'))); return; }
-      store.storeAnswer('science_${widget.index}_prediction', prediction.text);
-      store.storeAnswer('science_${widget.index}_observation', observation.text);
-      store.reward('science_${widget.index}');
+      store.storeAnswer('science_g${widget.grade}_${widget.index}_prediction', prediction.text);
+      store.storeAnswer('science_g${widget.grade}_${widget.index}_observation', observation.text);
+      store.reward('science_g${widget.grade}_${widget.index}');
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تم حفظ دفتر ملاحظاتك يا عالم! ⭐')));
     }, icon: const Icon(Icons.science), label: const Text('حفظ ملاحظاتي وإكمال التجربة')),
   ]));
@@ -966,7 +1230,7 @@ class _ExperimentPageState extends State<ExperimentPage> {
 Widget _infoBlock(String title, String body) => Container(margin: const EdgeInsets.only(bottom: 13), padding: const EdgeInsets.all(14), decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(15)), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(title, style: const TextStyle(color: turquoise, fontWeight: FontWeight.w900)), const SizedBox(height: 6), Text(body, style: const TextStyle(color: navy, height: 1.6))]));
 InputDecoration _inputDecoration(String hint) => InputDecoration(hintText: hint, filled: true, fillColor: Colors.white, border: OutlineInputBorder(borderRadius: BorderRadius.circular(13), borderSide: BorderSide.none));
 
-class MemoryPage extends StatefulWidget { const MemoryPage({super.key}); @override State<MemoryPage> createState() => _MemoryPageState(); }
+class MemoryPage extends StatefulWidget { final int grade; const MemoryPage({this.grade = 1, super.key}); @override State<MemoryPage> createState() => _MemoryPageState(); }
 class _MemoryPageState extends State<MemoryPage> {
   final values = ['🐶','🐱','🦁','🐸','🐼','🦊','🐶','🐱','🦁','🐸','🐼','🦊'];
   late List<String> cards; final Set<int> open = {}; final Set<int> matched = {}; int moves = 0; bool busy = false;
@@ -979,7 +1243,7 @@ class _MemoryPageState extends State<MemoryPage> {
     if (open.length == 2) {
       moves++; busy = true; final pair = open.toList();
       await Future.delayed(const Duration(milliseconds: 650));
-      if (cards[pair[0]] == cards[pair[1]]) { matched.addAll(pair); if (matched.length == cards.length) store.reward('memory_complete'); }
+      if (cards[pair[0]] == cards[pair[1]]) { matched.addAll(pair); if (matched.length == cards.length) store.reward('memory_g${widget.grade}_complete'); }
       open.clear(); busy = false;
       if (mounted) setState(() {});
     }
@@ -995,18 +1259,27 @@ class _MemoryPageState extends State<MemoryPage> {
 }
 
 class SkillsValuesPage extends StatelessWidget {
-  const SkillsValuesPage({super.key});
+  final int grade;
+  const SkillsValuesPage({this.grade = 1, super.key});
   @override
   Widget build(BuildContext context) {
-    final items = [
+    final items = grade <= 2 ? [
+      ['🧼','نظافتي الجميلة','أغسل يدي وأرتب أدواتي وأحافظ على نظافة مكاني.',['متى أغسل يدي؟','كيف أحافظ على حقيبتي؟']],
+      ['🤝','أنا صديق متعاون','أشارك ألعابي وأساعد أصدقائي وأنتظر دوري.',['كيف أساعد صديقي؟','ماذا أفعل عندما أريد لعبة يستعملها غيري؟']],
+      ['🌱','أحب الطبيعة','أسقي النباتات ولا أؤذي الحيوانات.',['كيف تعتني بنبتة؟','اذكر سلوكاً يحمي حيواناً.']],
+    ] : grade <= 4 ? [
       ['🧼','النظافة الشخصية','أحافظ على نظافة جسمي وملابسي ومكاني.',['اكتب أربع عادات يومية للنظافة.','صمم جدولاً أسبوعياً للعناية بنظافتك.']],
       ['🤝','التعاون','أستمع إلى زملائي وأشاركهم العمل باحترام.',['اذكر موقفاً تعاونت فيه مع الآخرين.','كيف تتصرف إذا اختلفت مع زميلك؟']],
       ['🛡️','السلامة','أنتبه للطريق والأدوات وأطلب مساعدة الكبير عند الخطر.',['اكتب قواعد عبور الطريق بأمان.','ماذا تفعل عند رؤية سلك كهربائي مكشوف؟']],
       ['💚','حماية البيئة','أقلل النفايات وأحافظ على الماء والنباتات.',['اقترح حملة بيئية في مدرستك.','كيف يمكن إعادة استعمال علبة فارغة؟']],
       ['🎯','تنظيم الوقت','أرتب واجباتي ووقت اللعب والراحة.',['ضع برنامجاً ليوم دراسي متوازن.','ما المهمة التي تبدأ بها بعد العودة من المدرسة؟']],
       ['💡','التفكير والإبداع','أطرح الأسئلة وأبحث عن أكثر من طريقة لفهم المشكلة.',['ابتكر استعمالاً جديداً لعلبة كرتون.','اكتب سؤالاً علمياً تريد اكتشاف إجابته.']],
+    ] : [
+      ['🧭','المسؤولية والمواطنة','أشارك في خدمة محيطي وأحترم القواعد والحقوق.',['اقترح مبادرة لتحسين مدرستك.','كيف نوازن بين الحقوق والواجبات؟']],
+      ['🧠','التفكير النقدي','أتحقق من المعلومات وأقارن الأدلة قبل إصدار حكم.',['كيف تتحقق من صحة معلومة؟','اذكر دليلاً يدعم رأيك.']],
+      ['🌍','الاستدامة البيئية','أفكر في أثر اختياراتي على الموارد والبيئة.',['ضع خطة لترشيد الماء في المدرسة.','كيف نقلل النفايات؟']],
     ];
-    return Scaffold(appBar: AppBar(title: const Text('مهاراتي وقيمي')), body: ListView(padding: const EdgeInsets.all(16), children: items.asMap().entries.map((e) => _menuCard(context, e.value[1] as String, e.value[0] as String, e.value[2] as String, () => Navigator.push(context, MaterialPageRoute(builder: (_) => OpenActivityPage(title: e.value[1] as String, intro: e.value[2] as String, questions: e.value[3] as List<String>, id: 'skill_${e.key}'))))).toList()));
+    return Scaffold(appBar: AppBar(title: const Text('مهاراتي وقيمي')), body: ListView(padding: const EdgeInsets.all(16), children: items.asMap().entries.map((e) => _menuCard(context, e.value[1] as String, e.value[0] as String, e.value[2] as String, () => Navigator.push(context, MaterialPageRoute(builder: (_) => OpenActivityPage(title: e.value[1] as String, intro: e.value[2] as String, questions: e.value[3] as List<String>, id: 'skill_g${grade}_${e.key}'))))).toList()));
   }
 }
 
@@ -1043,12 +1316,12 @@ class ProgressPage extends StatelessWidget {
   const ProgressPage({super.key});
   @override
   Widget build(BuildContext context) => AnimatedBuilder(animation: store, builder: (context, _) => Scaffold(appBar: AppBar(title: const Text('إنجازاتي وتقدمي')), body: ListView(padding: const EdgeInsets.all(18), children: [
-    Container(padding: const EdgeInsets.all(22), decoration: BoxDecoration(gradient: const LinearGradient(colors: [purple, Color(0xFF9D7BEA)]), borderRadius: BorderRadius.circular(22)), child: Column(children: [const Text('🏆', style: TextStyle(fontSize: 50)), Text('${store.stars} نجمة', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 25)), Text('${store.points} نقطة • ${store.completed.length} إنجاز', style: const TextStyle(color: Colors.white))])),
+    Container(padding: const EdgeInsets.all(22), decoration: BoxDecoration(gradient: const LinearGradient(colors: [purple, Color(0xFF9D7BEA)]), borderRadius: BorderRadius.circular(22)), child: Column(children: [const Text('🏆', style: TextStyle(fontSize: 50)), Text('${store.stars} نجمة', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 25)), Text('${store.points} نقطة • ${store.completed.where((id) => id.contains('g${store.grade}_')).length} إنجاز لهذه السنة', style: const TextStyle(color: Colors.white))])),
     const SizedBox(height: 17), const SectionHeading('رحلة إنجازاتك'),
-    if (store.completed.isEmpty) const Text('لم تبدأ إنجازاتك بعد. اختر درساً أو تجربة لتبدأ رحلتك!'),
-    ...store.completed.map((id) => ListTile(leading: const Icon(Icons.verified_rounded, color: turquoise), title: Text(_friendlyId(id)), subtitle: const Text('تم حفظ الإنجاز'), tileColor: Colors.white, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(13)), contentPadding: const EdgeInsets.symmetric(horizontal: 12),)),
+    if (store.completed.where((id) => id.contains('g${store.grade}_')).isEmpty) const Text('لم تبدأ إنجازاتك في هذه السنة بعد. اختر درساً أو تجربة لتبدأ رحلتك!'),
+    ...store.completed.where((id) => id.contains('g${store.grade}_')).map((id) => ListTile(leading: const Icon(Icons.verified_rounded, color: turquoise), title: Text(_friendlyId(id)), subtitle: const Text('تم حفظ الإنجاز'), tileColor: Colors.white, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(13)), contentPadding: const EdgeInsets.symmetric(horizontal: 12),)),
     const SizedBox(height: 15),
-    OutlinedButton.icon(onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const GradePage(grade: 5))), icon: const Icon(Icons.menu_book), label: const Text('استكشف دروس السنة الخامسة')),
+    const Text('تابع التعلم من واجهتك الدراسية الخاصة.'),
   ])));
 }
 String _friendlyId(String id) {
@@ -1058,6 +1331,112 @@ String _friendlyId(String id) {
   if (id.startsWith('math')) return 'تحدي الحساب';
   if (id.startsWith('memory')) return 'تحدي الذاكرة';
   return 'نشاط تعليمي';
+}
+
+
+class VoiceLibraryPage extends StatefulWidget {
+  const VoiceLibraryPage({super.key});
+  @override State<VoiceLibraryPage> createState() => _VoiceLibraryPageState();
+}
+class _VoiceLibraryPageState extends State<VoiceLibraryPage> {
+  List<dynamic> voices = [];
+  bool loading = true;
+  String filter = 'ar';
+  @override
+  void initState() { super.initState(); _load(); }
+  Future<void> _load() async {
+    try { final result = await speech.getVoices(); if (mounted) setState(() { voices = result is List ? result : []; loading = false; }); }
+    catch (_) { if (mounted) setState(() => loading = false); }
+  }
+  String _name(dynamic v) => v is Map ? (v['name'] ?? v['identifier'] ?? 'صوت').toString() : v.toString();
+  String _locale(dynamic v) => v is Map ? (v['locale'] ?? '').toString() : '';
+  bool _matches(dynamic v) { final l = _locale(v).toLowerCase(); return filter == 'all' || (filter == 'ar' ? l.startsWith('ar') : filter == 'en' ? l.startsWith('en') : l.startsWith('fr')); }
+  Future<void> _choose(dynamic voice) async {
+    if (voice is Map) {
+      try {
+        await speech.stop();
+        await speech.setVoice(voice);
+        store.selectedVoice = _name(voice);
+        store.selectedVoiceLocale = _locale(voice);
+        await store.save();
+        if (mounted) setState(() {});
+        await speech.say('مرحباً! هذا هو الصوت الذي اخترته.', lang: speech.language);
+      } catch (_) { if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تعذر اختيار هذا الصوت.'))); }
+    }
+  }
+  @override
+  Widget build(BuildContext context) {
+    final filtered = voices.where(_matches).toList();
+    return Scaffold(appBar: AppBar(title: const Text('مكتبة الأصوات')), body: ListView(padding: const EdgeInsets.all(16), children: [
+      _infoBlock('🎧 اختر صوت معلمك', 'تعرض هذه المكتبة الأصوات التي يوفرها محرك النطق المثبت في هاتفك. يمكنك تجربة الصوت قبل اعتماده.'),
+      SegmentedButton<String>(segments: const [ButtonSegment(value: 'ar', label: Text('العربية')), ButtonSegment(value: 'en', label: Text('English')), ButtonSegment(value: 'fr', label: Text('Français')), ButtonSegment(value: 'all', label: Text('الكل'))], selected: {filter}, onSelectionChanged: (v) => setState(() => filter = v.first)),
+      const SizedBox(height: 12),
+      if (loading) const Center(child: CircularProgressIndicator())
+      else if (filtered.isEmpty) _infoBlock('لا توجد أصوات ظاهرة', 'قد لا يكون محرك النطق في الهاتف قد نزّل أصوات هذه اللغة. افتح إعدادات الهاتف ثم إمكانية الوصول أو تحويل النص إلى كلام، واختر محرك النطق ونزّل حزمة اللغة المطلوبة.'),
+      ...filtered.map((v) => Card(child: ListTile(leading: const CircleAvatar(child: Icon(Icons.record_voice_over)), title: Text(_name(v)), subtitle: Text(_locale(v)), trailing: IconButton(icon: Icon(store.selectedVoice == _name(v) ? Icons.check_circle : Icons.play_circle_fill, color: purple), onPressed: () => _choose(v)), onTap: () => _choose(v)))),
+      const SizedBox(height: 10),
+      _infoBlock('⬇️ تنزيل أصوات أخرى', 'تنزيل ملفات صوتية مستقلة يحتاج حزم أصوات مرخّصة ومستضافة على خادم. هذه النسخة تعرض الأصوات المثبتة في الهاتف ولا تدّعي تنزيل ملفات غير موجودة. لتنزيل أصوات إضافية افتح إعدادات تحويل النص إلى كلام في Android ثم ثبّت الأصوات المتاحة.'),
+      OutlinedButton.icon(onPressed: _load, icon: const Icon(Icons.refresh), label: const Text('تحديث قائمة الأصوات')),
+    ]));
+  }
+}
+
+class ColoringPage extends StatefulWidget {
+  const ColoringPage({super.key});
+  @override State<ColoringPage> createState() => _ColoringPageState();
+}
+class _ColoringPageState extends State<ColoringPage> {
+  final palette = const [Colors.red, Colors.orange, Colors.yellow, Colors.green, Colors.blue, Colors.purple, Colors.pink, Colors.brown, Colors.black, Colors.white];
+  final Map<int, Color> fills = {};
+  Color selected = Colors.red;
+  int drawing = 0;
+  @override
+  Widget build(BuildContext context) => Scaffold(appBar: AppBar(title: const Text('مرسم الفنان الصغير')), body: ListView(padding: const EdgeInsets.all(16), children: [
+    const Text('المس اللون ثم المس جزءاً من الرسمة لتلوينه.', textAlign: TextAlign.center, style: TextStyle(color: navy, fontWeight: FontWeight.bold)),
+    const SizedBox(height: 12),
+    SegmentedButton<int>(segments: const [ButtonSegment(value: 0, label: Text('زهرة')), ButtonSegment(value: 1, label: Text('بيت')), ButtonSegment(value: 2, label: Text('فراشة'))], selected: {drawing}, onSelectionChanged: (v) => setState(() { drawing = v.first; fills.clear(); })),
+    const SizedBox(height: 12),
+    Container(height: 340, decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(20), border: Border.all(color: purple.withOpacity(.2))), child: GestureDetector(onTapDown: (d) { final local = d.localPosition; int region; if (drawing == 0) { if (local.dy > 175) { region = local.dx < 155 ? 6 : 7; } else { region = ((local.dx / 320) * 6).floor().clamp(0, 5); } } else if (drawing == 1) { region = local.dy < 125 ? 0 : local.dy > 205 ? 2 : local.dx < 135 ? 3 : local.dx > 185 ? 4 : 1; } else { region = local.dy < 145 ? (local.dx < 160 ? 0 : 1) : (local.dx < 160 ? 2 : 3); } setState(() => fills[region] = selected); }, child: CustomPaint(painter: ColoringPainter(drawing: drawing, fills: fills), child: const SizedBox.expand()))),
+    const SizedBox(height: 15),
+    const Text('لوحة الألوان', style: TextStyle(color: navy, fontWeight: FontWeight.w900)),
+    const SizedBox(height: 8),
+    Wrap(spacing: 10, runSpacing: 10, children: palette.map((c) => InkWell(onTap: () => setState(() => selected = c), child: Container(width: 39, height: 39, decoration: BoxDecoration(color: c, shape: BoxShape.circle, border: Border.all(color: selected == c ? navy : Colors.black26, width: selected == c ? 3 : 1))))).toList()),
+    const SizedBox(height: 12),
+    OutlinedButton.icon(onPressed: () => setState(fills.clear), icon: const Icon(Icons.refresh), label: const Text('امسح الألوان وابدأ من جديد')),
+  ]));
+}
+
+class ColoringPainter extends CustomPainter {
+  final int drawing; final Map<int, Color> fills;
+  ColoringPainter({required this.drawing, required this.fills});
+  @override void paint(Canvas canvas, Size size) {
+    final scale = size.width / 320;
+    canvas.save(); canvas.scale(scale, scale);
+    final line = Paint()..color = Colors.black87..style = PaintingStyle.stroke..strokeWidth = 3;
+    Color c(int i) => fills[i] ?? Colors.white;
+    if (drawing == 0) {
+      canvas.drawLine(const Offset(160, 170), const Offset(160, 285), Paint()..color = c(6)..strokeWidth = 13..strokeCap = StrokeCap.round);
+      canvas.drawOval(const Rect.fromLTWH(112, 255, 96, 35), Paint()..color = c(7));
+      for (int i=0;i<6;i++) { final a=i*pi/3; final center=Offset(160+52*cos(a),105+52*sin(a)); canvas.drawCircle(center, 28, Paint()..color=c(i)); canvas.drawCircle(center,28,line); }
+      canvas.drawCircle(const Offset(160,105),24,Paint()..color=c(6)); canvas.drawCircle(const Offset(160,105),24,line);
+    } else if (drawing == 1) {
+      final roof=Path()..moveTo(55,135)..lineTo(160,45)..lineTo(265,135)..close();
+      canvas.drawPath(roof, Paint()..color=c(0)); canvas.drawPath(roof,line);
+      canvas.drawRect(const Rect.fromLTWH(75,135,170,145),Paint()..color=c(1)); canvas.drawRect(const Rect.fromLTWH(75,135,170,145),line);
+      canvas.drawRect(const Rect.fromLTWH(135,205,50,75),Paint()..color=c(2)); canvas.drawRect(const Rect.fromLTWH(135,205,50,75),line);
+      canvas.drawRect(const Rect.fromLTWH(90,160,35,35),Paint()..color=c(3)); canvas.drawRect(const Rect.fromLTWH(90,160,35,35),line);
+      canvas.drawRect(const Rect.fromLTWH(195,160,35,35),Paint()..color=c(4)); canvas.drawRect(const Rect.fromLTWH(195,160,35,35),line);
+    } else {
+      canvas.drawOval(const Rect.fromLTWH(139,120,42,90),Paint()..color=c(6)); canvas.drawOval(const Rect.fromLTWH(139,120,42,90),line);
+      canvas.drawOval(const Rect.fromLTWH(55,70,100,95),Paint()..color=c(0)); canvas.drawOval(const Rect.fromLTWH(55,70,100,95),line);
+      canvas.drawOval(const Rect.fromLTWH(165,70,100,95),Paint()..color=c(1)); canvas.drawOval(const Rect.fromLTWH(165,70,100,95),line);
+      canvas.drawOval(const Rect.fromLTWH(65,165,90,75),Paint()..color=c(2)); canvas.drawOval(const Rect.fromLTWH(65,165,90,75),line);
+      canvas.drawOval(const Rect.fromLTWH(165,165,90,75),Paint()..color=c(3)); canvas.drawOval(const Rect.fromLTWH(165,165,90,75),line);
+      canvas.drawLine(const Offset(150,125),const Offset(120,65),line); canvas.drawLine(const Offset(170,125),const Offset(200,65),line);
+    }
+    canvas.restore();
+  }
+  @override bool shouldRepaint(covariant ColoringPainter old) => true;
 }
 
 class SettingsPage extends StatefulWidget { const SettingsPage({super.key}); @override State<SettingsPage> createState() => _SettingsPageState(); }
@@ -1073,10 +1452,13 @@ class _SettingsPageState extends State<SettingsPage> {
     const SizedBox(height: 10),
     TextField(controller: name, decoration: _inputDecoration('اسم الطفل')),
     const SizedBox(height: 12),
-    DropdownButtonFormField<int>(value: store.grade, decoration: _inputDecoration('السنة الدراسية'), items: List.generate(5, (i) => DropdownMenuItem(value: i + 1, child: Text('السنة ${i + 1} ابتدائي'))), onChanged: (v) { if (v != null) store.setGrade(v); }),
+    DropdownButtonFormField<int>(value: store.grade, decoration: _inputDecoration('السنة الدراسية (وتغيير الطور تلقائياً)'), items: List.generate(5, (i) => DropdownMenuItem(value: i + 1, child: Text('السنة ${i + 1} ابتدائي'))), onChanged: (v) { if (v != null) store.setGrade(v); }),
+    const SizedBox(height: 10),
+    DropdownButtonFormField<String>(value: store.gender, decoration: _inputDecoration('الشخصية'), items: const [DropdownMenuItem(value: 'غير محدد', child: Text('بدون تخصيص')), DropdownMenuItem(value: 'ولد', child: Text('ولد')), DropdownMenuItem(value: 'بنت', child: Text('بنت'))], onChanged: (v) { if (v != null) { store.gender = v; store.save(); store.notifyListeners(); } }),
     const SizedBox(height: 10),
     SwitchListTile(contentPadding: EdgeInsets.zero, title: const Text('تشغيل الصوت'), subtitle: const Text('قراءة الدروس والكلمات'), value: store.sound, onChanged: store.setSound),
-    FilledButton(onPressed: () { store.childName = name.text.trim().isEmpty ? 'صديقي' : name.text.trim(); store.save(); store.notifyListeners(); ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تم حفظ الملف الشخصي.'))); }, child: const Text('حفظ الإعدادات')),
+    _menuCard(context, 'مكتبة الأصوات', '🎧', 'معاينة واختيار أصوات التحويل إلى كلام المثبتة على جهازك', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const VoiceLibraryPage()))),
+    FilledButton(onPressed: () { store.childName = name.text.trim().isEmpty ? 'صديقي' : name.text.trim(); store.profileReady = true; store.save(); store.notifyListeners(); ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تم حفظ الملف الشخصي.'))); }, child: const Text('حفظ الإعدادات')),
     const SizedBox(height: 20),
     const Text('مدرستي الذكية • إصدار تعليمي', textAlign: TextAlign.center, style: TextStyle(color: Colors.black45)),
   ])));
