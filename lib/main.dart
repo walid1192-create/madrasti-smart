@@ -17,11 +17,6 @@ const List<String> allGrades = [
   'السنة الخامسة ابتدائي',
 ];
 
-int gradeIndex(String grade) {
-  final index = allGrades.indexOf(grade);
-  return index < 0 ? 0 : index;
-}
-
 String stageFor(String grade) {
   final i = allGrades.indexOf(grade);
   if (i <= 1) return 'الطور الأول';
@@ -189,7 +184,6 @@ class _MadrastiAppState extends State<MadrastiApp> {
     builder: (context, _) => MaterialApp(
       debugShowCheckedModeBanner: false,
       title: 'مدرستي الذكية',
-      builder: (context, child) => Directionality(textDirection: TextDirection.rtl, child: child ?? const SizedBox.shrink()),
       theme: ThemeData(
         useMaterial3: true,
         colorScheme: ColorScheme.fromSeed(seedColor: purple),
@@ -489,18 +483,19 @@ class LessonPage extends StatefulWidget {
 class _LessonPageState extends State<LessonPage> {
   final answer = TextEditingController();
   String message = '';
+  String? answerKey;
   @override
   void initState() {
     super.initState();
-    final key = '${store.grade}_${widget.subject.name}_${widget.unit.title}';
-    answer.text = store.answers[key] ?? '';
+    answerKey = '${store.grade}_${widget.subject.name}_${widget.unit.title}';
+    answer.text = store.answers[answerKey] ?? '';
   }
   @override
   void dispose() { answer.dispose(); super.dispose(); }
   @override
   Widget build(BuildContext context) {
     final lang = widget.subject.language == 'en' ? 'en-US' : 'ar-DZ';
-    final key = '${store.grade}_${widget.subject.name}_${widget.unit.title}';
+    final key = answerKey!;
     return Scaffold(appBar: AppBar(title: Text(widget.unit.title)), body: ListView(padding: const EdgeInsets.all(17), children: [
       Text(widget.subject.emoji, textAlign: TextAlign.center, style: const TextStyle(fontSize: 55)),
       Text(widget.unit.title, textAlign: TextAlign.center, style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold)),
@@ -755,10 +750,12 @@ class ExperimentPage extends StatefulWidget {
 }
 class _ExperimentPageState extends State<ExperimentPage> {
   final prediction = TextEditingController(), observation = TextEditingController(), conclusion = TextEditingController();
+  String? journalKey;
   @override
   void initState() {
     super.initState();
-    final saved = store.answers['lab_${store.grade}_${widget.experiment.$2}'] ?? '';
+    journalKey = 'lab_${store.grade}_${widget.experiment.$2}';
+    final saved = store.answers[journalKey!] ?? '';
     final parts = saved.split('\n');
     if (parts.isNotEmpty) prediction.text = parts[0];
     if (parts.length > 1) observation.text = parts[1];
@@ -779,7 +776,7 @@ class _ExperimentPageState extends State<ExperimentPage> {
       _JournalInput(label: 'ماذا لاحظت؟', controller: observation),
       _JournalInput(label: e.$4, controller: conclusion),
       FilledButton(onPressed: () {
-        final key = 'lab_${store.grade}_${e.$2}';
+        final key = journalKey!;
         store.saveAnswer(key, '${prediction.text}\n${observation.text}\n${conclusion.text}');
         store.reward(key);
         ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('حُفظت صفحة دفتر المختبر ⭐')));
@@ -851,7 +848,7 @@ class _StoryBookState extends State<StoryBook> {
         Expanded(child: FilledButton(onPressed: () {
           if (page < s.$3.length - 1) setState(() => page++);
           else {
-            store.reward('story_${s.$2}');
+            store.reward('story_${store.grade}_${s.$2}');
             ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('أكملت قراءة القصة! ⭐')));
           }
         }, child: Text(page == s.$3.length - 1 ? 'إتمام القصة' : 'الصفحة التالية'))),
@@ -873,14 +870,8 @@ class _MathChallengePageState extends State<MathChallengePage> {
   late String op;
   int level = 1, solved = 0;
   String feedback = '';
-  bool questionSolved = false;
-  int get maxLevel => gradeIndex(store.grade) <= 1 ? 1 : gradeIndex(store.grade) <= 3 ? 2 : 3;
   @override
-  void initState() {
-    super.initState();
-    level = maxLevel;
-    newQuestion();
-  }
+  void initState() { super.initState(); newQuestion(); }
   @override
   void dispose() { input.dispose(); super.dispose(); }
   void newQuestion() {
@@ -894,18 +885,14 @@ class _MathChallengePageState extends State<MathChallengePage> {
     answer = op == '+' ? a + b : op == '-' ? a - b : a * b;
     input.clear();
     feedback = '';
-    questionSolved = false;
   }
   void check() {
     final v = int.tryParse(input.text.trim());
     if (v == null) { setState(() => feedback = 'اكتب عدداً صحيحاً أولاً.'); return; }
     if (v == answer) {
-      if (!questionSolved) {
-        solved++;
-        questionSolved = true;
-        final questionKey = 'math_${store.grade}_${level}_${a}_${op}_${b}';
-        store.reward(questionKey);
-      }
+      solved++;
+      final day = DateTime.now().toIso8601String().substring(0, 10);
+      store.reward('math_challenge_${store.grade}_${day}_${level}_${a}_${op}_$b');
       setState(() => feedback = 'إجابة صحيحة! أحسنت يا بطل ⭐');
     } else {
       setState(() => feedback = 'حاول مرة أخرى. راجع العملية خطوة خطوة، فأنت قادر!');
@@ -915,10 +902,10 @@ class _MathChallengePageState extends State<MathChallengePage> {
   Widget build(BuildContext context) => Scaffold(appBar: AppBar(title: const Text('تحدي الرياضيات')),
     body: ListView(padding: const EdgeInsets.all(18), children: [
       const Text('اختر مستوى التحدي', style: TextStyle(fontSize: 19, fontWeight: FontWeight.bold)),
-      SegmentedButton<int>(segments: [
-        if (maxLevel >= 1) const ButtonSegment(value: 1, label: Text('سهل')),
-        if (maxLevel >= 2) const ButtonSegment(value: 2, label: Text('متوسط')),
-        if (maxLevel >= 3) const ButtonSegment(value: 3, label: Text('متقدم')),
+      SegmentedButton<int>(segments: const [
+        ButtonSegment(value: 1, label: Text('سهل')),
+        ButtonSegment(value: 2, label: Text('متوسط')),
+        ButtonSegment(value: 3, label: Text('متقدم')),
       ], selected: {level}, onSelectionChanged: (v) => setState(() { level = v.first; newQuestion(); })),
       const SizedBox(height: 22),
       Container(padding: const EdgeInsets.all(24), decoration: BoxDecoration(
