@@ -32,63 +32,115 @@ class SpeechTeacher {
   final FlutterTts tts = FlutterTts();
   bool enabled = true;
   String language = 'ar-DZ';
-  String? voiceName;
+  final Map<String, String?> voiceNames = {'ar': null, 'en': null};
   List<Map<String, dynamic>> voices = [];
+  bool arabicAvailable = false;
+  bool englishAvailable = false;
+  String lastError = '';
+
+  String _key(String lang) => lang.toLowerCase().startsWith('en') ? 'en' : 'ar';
+  String localeFor(String lang) => _key(lang) == 'en' ? 'en-US' : 'ar';
 
   Future<void> init() async {
     try {
       final prefs = await SharedPreferences.getInstance();
       language = prefs.getString('speech_language') ?? 'ar-DZ';
-      voiceName = prefs.getString('speech_voice');
+      voiceNames['ar'] = prefs.getString('speech_voice_ar') ?? prefs.getString('speech_voice');
+      voiceNames['en'] = prefs.getString('speech_voice_en');
       enabled = prefs.getBool('speech_enabled') ?? true;
       await tts.setSpeechRate(0.43);
       await tts.setPitch(1.08);
-      await tts.setVolume(1);
+      await tts.setVolume(1.0);
       await refreshVoices();
-      await tts.setLanguage(language);
-    } catch (_) {}
+      await checkLanguages();
+    } catch (e) {
+      lastError = 'تعذر تهيئة محرك الصوت: $e';
+    }
   }
 
   Future<void> refreshVoices() async {
     try {
       final result = await tts.getVoices;
       if (result is List) {
-        voices = result.whereType<Map>().map((e) => Map<String, dynamic>.from(e)).toList();
+        voices = result.whereType<Map>()
+            .map((e) => Map<String, dynamic>.from(e))
+            .toList();
       }
-    } catch (_) {}
+    } catch (e) {
+      lastError = 'تعذر قراءة الأصوات المثبتة.';
+    }
   }
 
-  Future<void> say(String text, {String? lang}) async {
-    if (!enabled || text.trim().isEmpty) return;
+  Future<void> checkLanguages() async {
+    try {
+      final ar = await tts.isLanguageAvailable('ar');
+      final en = await tts.isLanguageAvailable('en-US');
+      final locales = voices.map((v) => (v['locale'] ?? '').toString().toLowerCase()).toList();
+      arabicAvailable = ar == true || ar.toString().toLowerCase() == 'true' || locales.any((v) => v.startsWith('ar'));
+      englishAvailable = en == true || en.toString().toLowerCase() == 'true' || locales.any((v) => v.startsWith('en'));
+    } catch (_) {
+      final locales = voices.map((v) => (v['locale'] ?? '').toString().toLowerCase()).toList();
+      arabicAvailable = locales.any((v) => v.startsWith('ar'));
+      englishAvailable = locales.any((v) => v.startsWith('en'));
+    }
+  }
+
+  List<Map<String, dynamic>> voicesFor(String lang) {
+    final prefix = _key(lang);
+    return voices.where((v) => (v['locale'] ?? '').toString().toLowerCase().startsWith(prefix)).toList();
+  }
+
+  Future<bool> say(String text, {String? lang}) async {
+    if (!enabled || text.trim().isEmpty) return false;
+    final target = localeFor(lang ?? language);
+    final key = _key(target);
     try {
       await tts.stop();
-      final targetLanguage = lang ?? language;
-      await tts.setLanguage(targetLanguage);
-      final selected = voices.where((v) => v['name'] == voiceName &&
-        (v['locale']?.toString().toLowerCase().startsWith(targetLanguage.substring(0, 2).toLowerCase()) ?? false)).toList();
+      final available = await tts.isLanguageAvailable(target);
+      if (available != true && available.toString().toLowerCase() != 'true') {
+        lastError = key == 'en'
+            ? 'الصوت الإنجليزي غير مثبت على الهاتف. ثبّت صوتاً إنجليزياً من إعدادات تحويل النص إلى كلام.'
+            : 'الصوت العربي غير مثبت على الهاتف. ثبّت صوتاً عربياً من إعدادات تحويل النص إلى كلام.';
+        return false;
+      }
+      await tts.setLanguage(target);
+      final selectedName = voiceNames[key];
+      final selected = voicesFor(target).where((v) => v['name'] == selectedName).toList();
       if (selected.isNotEmpty) {
         await tts.setVoice({'name': selected.first['name'], 'locale': selected.first['locale']});
       }
       await tts.speak(text.trim());
-    } catch (_) {}
+      lastError = '';
+      return true;
+    } catch (e) {
+      lastError = 'تعذر تشغيل الصوت. تحقق من محرك تحويل النص إلى كلام في إعدادات الهاتف.';
+      return false;
+    }
+  }
+
+  Future<void> selectVoice(String lang, String? name) async {
+    final key = _key(lang);
+    voiceNames[key] = name;
+    await saveSettings();
   }
 
   Future<void> saveSettings() async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString('speech_language', language);
-    if (voiceName == null) {
-      await prefs.remove('speech_voice');
-    } else {
-      await prefs.setString('speech_voice', voiceName!);
+    for (final key in ['ar', 'en']) {
+      final value = voiceNames[key];
+      if (value == null) {
+        await prefs.remove('speech_voice_$key');
+      } else {
+        await prefs.setString('speech_voice_$key', value);
+      }
     }
+    await prefs.remove('speech_voice');
     await prefs.setBool('speech_enabled', enabled);
   }
 
-  Future<void> stop() async {
-    try { await tts.stop(); } catch (_) {}
-  }
+  Future<void> stop() async { try { await tts.stop(); } catch (_) {} }
 }
-
 final SpeechTeacher speech = SpeechTeacher();
 
 class AppStore extends ChangeNotifier {
@@ -100,6 +152,7 @@ class AppStore extends ChangeNotifier {
   String lastVisit = '';
   final Set<String> completed = {};
   final Map<String, String> answers = {};
+  bool isLoaded = false;
 
   Future<void> load() async {
     final p = await SharedPreferences.getInstance();
@@ -122,6 +175,7 @@ class AppStore extends ChangeNotifier {
       lastVisit = today;
       await save();
     }
+    isLoaded = true;
     notifyListeners();
   }
 
@@ -191,8 +245,26 @@ class _MadrastiAppState extends State<MadrastiApp> {
         fontFamily: 'Arial',
         appBarTheme: const AppBarTheme(centerTitle: true),
       ),
-      home: store.childName.isEmpty ? const WelcomePage() : const HomePage(),
+      home: !store.isLoaded
+          ? const _AppLoadingPage()
+          : store.childName.isEmpty ? const WelcomePage() : const HomePage(),
     ),
+  );
+}
+
+class _AppLoadingPage extends StatelessWidget {
+  const _AppLoadingPage();
+  @override
+  Widget build(BuildContext context) => const Scaffold(
+    body: Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
+      Text('🚀', style: TextStyle(fontSize: 58)),
+      SizedBox(height: 12),
+      Text('مدرستي الذكية', style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: purple)),
+      SizedBox(height: 18),
+      CircularProgressIndicator(),
+      SizedBox(height: 12),
+      Text('نجهّز رحلتك التعليمية...')
+    ]))
   );
 }
 
@@ -265,6 +337,7 @@ class HomePage extends StatelessWidget {
       _TileData('مركز المراجعة', '🎯', const Color(0xFFFFF0C9), () => pushPage(context, const ReviewCenterPage())),
       _TileData('مهاراتي وقيمي', '🌟', const Color(0xFFE1F3F4), () => pushPage(context, const SkillsPage())),
       _TileData('إنجازاتي', '🏆', const Color(0xFFF0E5FF), () => pushPage(context, const ProgressPage())),
+      _TileData('متابعة وليّ الأمر', '👨‍👩‍👧', const Color(0xFFE4F1FF), () => pushPage(context, const ParentProgressPage())),
     ];
     return Scaffold(
       appBar: AppBar(title: const Text('مدرستي الذكية'), actions: [
@@ -439,12 +512,12 @@ class Curriculum {
         : middle ? ['مزج الألوان', 'التكوين الفني', 'الأشغال اليدوية', 'الإيقاع والتعبير']
         : ['المنظور والتكوين', 'التعبير الفني', 'الفنون والتراث', 'مشروع فني متكامل'], 'الفنية')),
     ];
-    if (!early) {
-      list.add(SubjectData('اللغة الإنجليزية', '🇬🇧', 'en', (middle
+    list.add(SubjectData('اللغة الإنجليزية', '🇬🇧', 'en', (early
+      ? ['The alphabet', 'Greetings', 'Numbers 1–10', 'Colours', 'My family']
+      : middle
         ? ['The alphabet', 'Greetings and introductions', 'Numbers and colours', 'My family and school', 'Simple sentences']
         : ['Reading comprehension', 'Grammar and vocabulary', 'Daily routines', 'Writing a paragraph', 'Communication'])
-        .map((n) => UnitData(n, 'Learn the topic through examples and simple activities.', 'Write a few sentences about this topic.', 'Read carefully and use words you already know.')).toList()));
-    }
+      .map((n) => UnitData(n, 'Learn the topic through examples and simple activities.', 'Write a few sentences about this topic.', 'Read carefully and use words you already know.')).toList()));
     if (!early) {
       list.add(SubjectData('التاريخ والجغرافيا', '🌍', 'ar', unitsFor(middle
         ? ['الزمن والتاريخ', 'مصادر التاريخ', 'الخريطة والاتجاهات', 'الجزائر ومظاهر سطحها']
@@ -504,9 +577,11 @@ class _LessonPageState extends State<LessonPage> {
       const SizedBox(height: 10),
       _InfoPanel(title: 'أتحدى نفسي', text: widget.unit.question, color: const Color(0xFFE3F4FF)),
       const SizedBox(height: 10),
-      _InfoPanel(title: 'تلميح يساعدني', text: widget.unit.hint, color: const Color(0xFFFFF1D9)),
       OutlinedButton.icon(onPressed: () => speech.say('${widget.unit.title}. ${widget.unit.explanation}. ${widget.unit.question}', lang: lang),
         icon: const Icon(Icons.volume_up), label: const Text('استمع إلى الدرس')),
+      const SizedBox(height: 10),
+      FilledButton.icon(onPressed: () => pushPage(context, PracticePage(subject: widget.subject, unit: widget.unit)),
+        icon: const Icon(Icons.quiz), label: const Text('ابدأ التمارين التفاعلية')),
       const SizedBox(height: 10),
       TextField(controller: answer, minLines: 4, maxLines: 8,
         decoration: const InputDecoration(labelText: 'مساحة تفكيري وإجابتي', alignLabelWithHint: true, border: OutlineInputBorder())),
@@ -517,10 +592,173 @@ class _LessonPageState extends State<LessonPage> {
           return;
         }
         store.saveAnswer(key, answer.text.trim());
-        store.reward(key);
-        setState(() => message = 'أحسنت! حفظنا محاولتك. التفكير والمحاولة هما طريق التقدم ⭐');
+        setState(() => message = 'تم حفظ إجابتك. أحسنت على المحاولة! ⭐ أكمل التمرين التفاعلي للحصول على النجوم بعد تصحيح الإجابات.');
       }, icon: const Icon(Icons.task_alt), label: const Text('حفظ عملي')),
       if (message.isNotEmpty) Padding(padding: const EdgeInsets.all(12), child: Text(message, textAlign: TextAlign.center, style: const TextStyle(color: Colors.green, fontWeight: FontWeight.bold))),
+    ]));
+  }
+}
+
+class PracticeQuestion {
+  final String prompt;
+  final List<String> options;
+  final int correctIndex;
+  final String explanation;
+  const PracticeQuestion(this.prompt, this.options, this.correctIndex, this.explanation);
+}
+
+class PracticePage extends StatefulWidget {
+  final SubjectData subject;
+  final UnitData unit;
+  const PracticePage({super.key, required this.subject, required this.unit});
+  @override
+  State<PracticePage> createState() => _PracticePageState();
+}
+
+class _PracticePageState extends State<PracticePage> {
+  late final List<PracticeQuestion> questions;
+  int current = 0;
+  int score = 0;
+  int? selected;
+  bool checked = false;
+  bool finished = false;
+  String get practiceKey => 'practice_${store.grade}_${widget.subject.name}_${widget.unit.title}';
+
+  @override
+  void initState() {
+    super.initState();
+    questions = _makeQuestions(widget.subject, widget.unit, store.grade);
+  }
+
+  List<PracticeQuestion> _makeQuestions(SubjectData subject, UnitData unit, String grade) {
+    final title = unit.title.toLowerCase();
+    if (subject.name == 'الرياضيات') {
+      final level = allGrades.indexOf(grade);
+      final base = level <= 1 ? 20 : level <= 3 ? 100 : 500;
+      final a = max(4, base ~/ 4), b = max(2, base ~/ 8);
+      return [
+        PracticeQuestion('احسب: $a + $b = ؟', ['$a', '${a+b}', '${a+b+2}', '${a-b}'], 1, 'الجمع يعني ضم العددين معاً.'),
+        PracticeQuestion('احسب: ${a+b} - $b = ؟', ['$a', '$b', '${a+b}', '${a+1}'], 0, 'نطرح العدد الثاني من العدد الأول.'),
+        PracticeQuestion('أي الأعداد أكبر؟', ['$a', '$b', '${a+b}', '${max(1,b-1)}'], 2, 'قارن قيمة الأعداد.'),
+        PracticeQuestion('إذا قسمنا ${b*2} إلى مجموعتين متساويتين، كم في كل مجموعة؟', ['$b', '${b*2}', '${b+1}', '1'], 0, 'التقسيم المتساوي يعطي العدد نفسه في كل مجموعة.'),
+        PracticeQuestion('ما ناتج $b × 2 ؟', ['$b', '${b+1}', '${b*2}', '${b*3}'], 2, 'الضرب جمع متكرر.'),
+      ];
+    }
+    if (subject.language == 'en') {
+      return const [
+        PracticeQuestion('Choose the correct greeting:', ['Good morning', 'Good night', 'Goodbye', 'Thank you'], 0, '“Good morning” is used in the morning.'),
+        PracticeQuestion('What is the plural of “book”?', ['bookes', 'books', 'book', 'booking'], 1, 'Add s to many English nouns to make the plural.'),
+        PracticeQuestion('Choose the correct meaning of “apple”:', ['تفاحة', 'مدرسة', 'قلم', 'باب'], 0, 'Apple means تفاحة.'),
+        PracticeQuestion('Complete: I ___ a pupil.', ['am', 'are', 'is', 'be'], 0, 'With I, use am.'),
+        PracticeQuestion('Which word is a colour?', ['Seven', 'Blue', 'Family', 'School'], 1, 'Blue is a colour.'),
+      ];
+    }
+    if (subject.name == 'اللغة العربية') {
+      if (title.contains('حروف')) return const [
+        PracticeQuestion('أي كلمة تبدأ بحرف ب؟', ['باب', 'قلم', 'شمس', 'نهر'], 0, 'لاحظ الحرف الأول من الكلمة.'),
+        PracticeQuestion('ما الحرف الأخير في كلمة كتاب؟', ['ك', 'ت', 'ا', 'ب'], 3, 'اقرأ الكلمة من اليمين إلى اليسار.'),
+        PracticeQuestion('أي كلمة تحتوي على حرف م؟', ['ورد', 'قمر', 'بيت', 'نار'], 1, 'ابحث عن حرف م داخل الكلمة.'),
+        PracticeQuestion('كم حرفاً في كلمة أسد؟', ['2', '3', '4', '5'], 1, 'أ، س، د.'),
+        PracticeQuestion('اختر كلمة تبدأ بحرف س:', ['سمكة', 'تفاح', 'باب', 'قمر'], 0, 'سمكة تبدأ بحرف السين.'),
+      ];
+      return const [
+        PracticeQuestion('أي الكلمات اسم؟', ['يلعب', 'مدرسة', 'اكتب', 'يقرأ'], 1, 'الاسم يدل على إنسان أو مكان أو شيء.'),
+        PracticeQuestion('أي جملة تبدأ بفعل؟', ['الجو جميل', 'الولد نشيط', 'قرأ التلميذ', 'الحديقة واسعة'], 2, 'الجملة الفعلية تبدأ بفعل.'),
+        PracticeQuestion('ما مثنى كلمة كتاب؟', ['كتب', 'كتابان', 'كاتب', 'مكتبة'], 1, 'المثنى يدل على اثنين.'),
+        PracticeQuestion('ما جمع كلمة تلميذ؟', ['تلميذان', 'تلاميذ', 'تلميذة', 'تعليم'], 1, 'تلاميذ جمع تلميذ.'),
+        PracticeQuestion('اختر علامة الاستفهام:', ['.', '،', '؟', '!'], 2, 'نضع علامة الاستفهام في نهاية السؤال.'),
+      ];
+    }
+    if (subject.name == 'التربية العلمية') return const [
+      PracticeQuestion('أي جزء من النبات يمتص الماء من التربة؟', ['الزهرة', 'الجذر', 'الثمرة', 'الورقة'], 1, 'الجذور تمتص الماء والأملاح.'),
+      PracticeQuestion('ما الذي تحتاجه النبتة لتنمو؟', ['الماء والضوء', 'الحجارة فقط', 'الظلام دائماً', 'الرمل الجاف فقط'], 0, 'تحتاج النباتات إلى الماء والضوء والهواء.'),
+      PracticeQuestion('أي حاسة نستخدمها لسماع الأصوات؟', ['البصر', 'الشم', 'السمع', 'الذوق'], 2, 'الأذن عضو السمع.'),
+      PracticeQuestion('في أي حالة يكون الثلج؟', ['سائلة', 'صلبة', 'غازية', 'بلا شكل'], 1, 'الثلج ماء في الحالة الصلبة.'),
+      PracticeQuestion('أي سلوك يحافظ على البيئة؟', ['رمي النفايات', 'تلويث الماء', 'غرس الأشجار', 'كسر الأغصان'], 2, 'غرس الأشجار يساعد البيئة.'),
+    ];
+    if (subject.name == 'التربية المدنية') return const [
+      PracticeQuestion('ماذا نفعل للمحافظة على المدرسة؟', ['نكتب على الجدران', 'نحافظ على النظافة', 'نكسر الطاولات', 'نرمي الأوراق'], 1, 'المدرسة ملك للجميع.'),
+      PracticeQuestion('أي مما يلي حق للطفل؟', ['التعلم', 'إيذاء الآخرين', 'إتلاف الممتلكات', 'التغيب الدائم'], 0, 'التعليم من حقوق الطفل.'),
+      PracticeQuestion('كيف نعمل في فريق؟', ['نتشاجر', 'نتعاون', 'نرفض المشاركة', 'نسخر من الآخرين'], 1, 'التعاون يساعد على النجاح.'),
+      PracticeQuestion('ماذا تعني إشارة المرور الحمراء؟', ['انطلق', 'توقف', 'أسرع', 'العب'], 1, 'الأحمر يعني التوقف.'),
+      PracticeQuestion('من الممتلكات العامة:', ['حديقة الحي', 'حقيبتي', 'قلمي', 'كتابي الشخصي'], 0, 'الممتلكات العامة يستفيد منها الجميع.'),
+    ];
+    if (subject.name == 'التربية الإسلامية') return const [
+      PracticeQuestion('ما السلوك الذي يدل على الصدق؟', ['قول الحقيقة', 'الكذب', 'الغش', 'إخفاء الأمانة'], 0, 'الصدق قول الحقيقة.'),
+      PracticeQuestion('كيف نعامل الوالدين؟', ['بالإحسان', 'بالإهمال', 'بالصراخ', 'بعدم الاحترام'], 0, 'الإحسان إلى الوالدين خلق كريم.'),
+      PracticeQuestion('ماذا نفعل قبل الصلاة؟', ['نتوضأ', 'نلعب', 'ننام', 'نأكل'], 0, 'الوضوء من شروط الصلاة.'),
+      PracticeQuestion('أي صفة يحبها الناس؟', ['الأمانة', 'الخيانة', 'السخرية', 'الظلم'], 0, 'الأمانة خلق حسن.'),
+      PracticeQuestion('ماذا نقول عند مساعدة الآخرين؟', ['كلمة طيبة', 'كلاماً جارحاً', 'لا شيء دائماً', 'سخرية'], 0, 'الكلمة الطيبة من حسن الخلق.'),
+    ];
+    return const [
+      PracticeQuestion('ما أفضل خطوة قبل تنفيذ أي عمل؟', ['التخطيط', 'التسرع', 'إهمال الأدوات', 'عدم التفكير'], 0, 'التخطيط يساعد على تنظيم العمل.'),
+      PracticeQuestion('أي اختيار يدل على الملاحظة الجيدة؟', ['تسجيل ما نراه', 'التخمين فقط', 'تجاهل التفاصيل', 'نسخ الإجابة'], 0, 'الملاحظة الدقيقة أساس التعلم.'),
+      PracticeQuestion('إذا أخطأت في إجابة، ماذا تفعل؟', ['أحاول وأتعلم', 'أتوقف نهائياً', 'أحذف كل شيء', 'أرفض التصحيح'], 0, 'الخطأ فرصة للتعلم.'),
+      PracticeQuestion('ما الذي يجعل العمل منظماً؟', ['ترتيب الخطوات', 'الفوضى', 'الاستعجال', 'إهمال الوقت'], 0, 'ترتيب الخطوات يجعل العمل أوضح.'),
+      PracticeQuestion('لماذا نراجع العمل بعد إنجازه؟', ['لاكتشاف الأخطاء', 'لإضاعة الوقت', 'لإخفاء النتيجة', 'لإيقاف التعلم'], 0, 'المراجعة تحسن جودة العمل.'),
+    ];
+  }
+
+  void choose(int index) {
+    if (checked || finished) return;
+    setState(() => selected = index);
+  }
+
+  void checkAnswer() {
+    if (selected == null) return;
+    final correct = selected == questions[current].correctIndex;
+    setState(() {
+      checked = true;
+      if (correct) score++;
+    });
+  }
+
+  void next() {
+    if (current < questions.length - 1) {
+      setState(() { current++; selected = null; checked = false; });
+    } else {
+      setState(() => finished = true);
+      if (score >= 3) store.reward(practiceKey, amount: score >= 5 ? 3 : 2);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (finished) return Scaffold(appBar: AppBar(title: const Text('نتيجة التمارين')), body: Center(child: Padding(
+      padding: const EdgeInsets.all(24), child: Column(mainAxisSize: MainAxisSize.min, children: [
+        const Text('🏆', style: TextStyle(fontSize: 76)),
+        Text('$score / ${questions.length}', style: const TextStyle(fontSize: 36, fontWeight: FontWeight.w900, color: purple)),
+        Text(score == 5 ? 'ممتاز! إجابات رائعة.' : score >= 3 ? 'أحسنت! واصل التدريب.' : 'بداية جيدة، أعد المحاولة لتتحسن.'),
+        const SizedBox(height: 18),
+        FilledButton.icon(onPressed: () => Navigator.pop(context), icon: const Icon(Icons.check), label: const Text('العودة إلى الدرس')),
+      ]))));
+    }
+    final q = questions[current];
+    return Scaffold(appBar: AppBar(title: const Text('تمارين تفاعلية')), body: ListView(padding: const EdgeInsets.all(18), children: [
+      Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [Text(widget.subject.name, style: const TextStyle(fontWeight: FontWeight.bold)), Text('السؤال ${current+1} من ${questions.length}')]),
+      const SizedBox(height: 10),
+      LinearProgressIndicator(value: (current + (checked ? 1 : 0)) / questions.length, minHeight: 8, borderRadius: BorderRadius.circular(8)),
+      const SizedBox(height: 22),
+      _InfoPanel(title: widget.unit.title, text: q.prompt, color: const Color(0xFFECE7FF)),
+      const SizedBox(height: 14),
+      ...q.options.asMap().entries.map((entry) {
+        final isCorrect = entry.key == q.correctIndex;
+        final isSelected = selected == entry.key;
+        Color? color;
+        if (checked && isCorrect) color = Colors.green.shade100;
+        else if (checked && isSelected && !isCorrect) color = Colors.red.shade100;
+        return Card(color: color, child: ListTile(
+          leading: CircleAvatar(child: Text(String.fromCharCode(65 + entry.key))),
+          title: Text(entry.value, textDirection: widget.subject.language == 'en' ? TextDirection.ltr : TextDirection.rtl),
+          trailing: checked && isCorrect ? const Icon(Icons.check_circle, color: Colors.green) : null,
+          onTap: checked ? null : () => choose(entry.key),
+          selected: isSelected,
+        ));
+      }),
+      if (checked) _InfoPanel(title: selected == q.correctIndex ? 'إجابة صحيحة ⭐' : 'حاول مرة أخرى', text: q.explanation, color: selected == q.correctIndex ? const Color(0xFFE2F5E8) : const Color(0xFFFFE9E7)),
+      const SizedBox(height: 12),
+      FilledButton(onPressed: checked ? next : selected == null ? null : checkAnswer, child: Text(checked ? (current == questions.length - 1 ? 'عرض النتيجة' : 'السؤال التالي') : 'تحقق من الإجابة')),
+      Text('النقاط: $score', textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.bold)),
     ]));
   }
 }
@@ -1146,30 +1384,35 @@ class _SettingsPageState extends State<SettingsPage> {
       const Text('اختيار لغة النطق', style: TextStyle(fontWeight: FontWeight.bold)),
       const SizedBox(height: 8),
       Wrap(spacing: 8, children: [
-        ChoiceChip(label: const Text('العربية'), selected: speech.language == 'ar-DZ', onSelected: (_) async { setState(() { speech.language = 'ar-DZ'; speech.voiceName = null; }); await speech.saveSettings(); }),
-        ChoiceChip(label: const Text('English'), selected: speech.language == 'en-US', onSelected: (_) async { setState(() { speech.language = 'en-US'; speech.voiceName = null; }); await speech.saveSettings(); }),
+        ChoiceChip(label: Text('العربية ${speech.arabicAvailable ? '✓' : '!' }'), selected: speech.language == 'ar-DZ', onSelected: (_) async { setState(() => speech.language = 'ar-DZ'); await speech.saveSettings(); }),
+        ChoiceChip(label: Text('English ${speech.englishAvailable ? '✓' : '!' }'), selected: speech.language == 'en-US', onSelected: (_) async { setState(() => speech.language = 'en-US'); await speech.saveSettings(); }),
       ]),
+      const SizedBox(height: 8),
+      Text('العربية: ${speech.arabicAvailable ? 'متاحة' : 'غير مثبتة'}  |  English: ${speech.englishAvailable ? 'Available' : 'Not installed'}', style: const TextStyle(fontWeight: FontWeight.bold)),
       const SizedBox(height: 12),
       OutlinedButton.icon(onPressed: () async {
         await speech.refreshVoices();
+        await speech.checkLanguages();
         if (!context.mounted) return;
         showModalBottomSheet(context: context, isScrollControlled: true, builder: (ctx) => SafeArea(
           child: SizedBox(height: 420, child: Column(children: [
             const Padding(padding: EdgeInsets.all(15), child: Text('الأصوات المتاحة على جهازك', style: TextStyle(fontSize: 19, fontWeight: FontWeight.bold))),
             const Padding(padding: EdgeInsets.symmetric(horizontal: 15), child: Text('تظهر هنا الأصوات التي يوفرها محرك النطق المثبت. تنزيل أصوات جديدة يتم من إعدادات تحويل النص إلى كلام في الجهاز.')),
-            Expanded(child: speech.voices.isEmpty
-              ? const Center(child: Text('لم يعثر التطبيق على قائمة أصوات إضافية.'))
-              : ListView(children: speech.voices.map((v) => ListTile(
+            Expanded(child: speech.voicesFor(speech.language).isEmpty
+              ? const Center(child: Text('لا يوجد صوت لهذه اللغة على الهاتف. افتح إعدادات تحويل النص إلى كلام وثبّت صوتاً مناسباً.'))
+              : ListView(children: speech.voicesFor(speech.language).map((v) => ListTile(
                   title: Text('${v['name'] ?? 'صوت'}'),
                   subtitle: Text('${v['locale'] ?? ''}'),
-                  trailing: speech.voiceName == v['name'] ? const Icon(Icons.check, color: Colors.green) : null,
-                  onTap: () async { setState(() => speech.voiceName = v['name']?.toString()); await speech.saveSettings(); if (ctx.mounted) Navigator.pop(ctx); },
+                  trailing: speech.voiceNames[speech.language.startsWith('en') ? 'en' : 'ar'] == v['name'] ? const Icon(Icons.check, color: Colors.green) : null,
+                  onTap: () async { await speech.selectVoice(speech.language, v['name']?.toString()); if (ctx.mounted) Navigator.pop(ctx); setState(() {}); },
                 )).toList())),
-            TextButton(onPressed: () async { setState(() => speech.voiceName = null); await speech.saveSettings(); if (ctx.mounted) Navigator.pop(ctx); }, child: const Text('الصوت الافتراضي')),
+            TextButton(onPressed: () async { await speech.selectVoice(speech.language, null); if (ctx.mounted) Navigator.pop(ctx); setState(() {}); }, child: const Text('الصوت الافتراضي')), 
           ]))));
       }, icon: const Icon(Icons.record_voice_over), label: const Text('عرض الأصوات المثبتة')),
-      OutlinedButton.icon(onPressed: () => speech.say('مرحباً! أهلاً بك في مدرستي الذكية.', lang: speech.language),
-        icon: const Icon(Icons.play_arrow), label: const Text('تجربة الصوت')),
+      OutlinedButton.icon(onPressed: () async {
+        final ok = await speech.say(speech.language == 'en-US' ? 'Hello! Welcome to My Smart School.' : 'مرحباً! أهلاً بك في مدرستي الذكية.', lang: speech.language);
+        if (mounted && !ok) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(speech.lastError)));
+      }, icon: const Icon(Icons.play_arrow), label: const Text('تجربة الصوت المختار')),
       const SizedBox(height: 16),
       const _InfoPanel(title: 'معلومة عن الأصوات', text: 'لا يستطيع التطبيق تنزيل ملفات أصوات من تلقاء نفسه. يمكنك إضافة أصوات من إعدادات محرك تحويل النص إلى كلام في جهازك، ثم ستظهر الأصوات المتاحة هنا.', color: Color(0xFFE3F4FF)),
       const SizedBox(height: 14),
@@ -1191,4 +1434,94 @@ class _SettingsPageState extends State<SettingsPage> {
           ]));
       }, icon: const Icon(Icons.switch_account), label: const Text('تغيير التلميذ')),
     ]));
+}
+
+
+class ParentProgressPage extends StatelessWidget {
+  const ParentProgressPage({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final completed = store.completed.toList()..sort();
+    return Scaffold(
+      appBar: AppBar(title: const Text('متابعة وليّ الأمر')),
+      body: ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          Container(
+            padding: const EdgeInsets.all(20),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(22),
+              gradient: const LinearGradient(
+                colors: [Color(0xFF26345A), Color(0xFF547DB8)],
+              ),
+            ),
+            child: Column(
+              children: [
+                const Text('📘', style: TextStyle(fontSize: 48)),
+                Text(
+                  'تقرير ${store.childName}',
+                  style: const TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.bold),
+                ),
+                Text(
+                  '${store.grade} • ${stageFor(store.grade)}',
+                  style: const TextStyle(color: Colors.white70),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 14),
+          Row(children: [
+            Expanded(child: _ParentStat(icon: '⭐', value: '${store.stars}', label: 'النجوم')),
+            const SizedBox(width: 8),
+            Expanded(child: _ParentStat(icon: '💎', value: '${store.points}', label: 'النقاط')),
+          ]),
+          const SizedBox(height: 8),
+          Row(children: [
+            Expanded(child: _ParentStat(icon: '✅', value: '${completed.length}', label: 'أنشطة مكتملة')),
+            const SizedBox(width: 8),
+            Expanded(child: _ParentStat(icon: '🔥', value: '${store.dailyStreak}', label: 'أيام متتالية')),
+          ]),
+          const SizedBox(height: 18),
+          const Text('الأنشطة التي أُنجزت', style: TextStyle(fontSize: 19, fontWeight: FontWeight.bold)),
+          const SizedBox(height: 8),
+          if (completed.isEmpty)
+            const Card(child: Padding(
+              padding: EdgeInsets.all(16),
+              child: Text('لا توجد أنشطة مكتملة بعد. ستظهر هنا الأنشطة التي ينهيها الطفل.'),
+            ))
+          else
+            ...completed.map((item) => Card(
+              child: ListTile(
+                leading: const Icon(Icons.task_alt, color: Colors.green),
+                title: Text(item),
+              ),
+            )),
+          const SizedBox(height: 10),
+          const _InfoPanel(
+            title: 'ملاحظة',
+            text: 'هذا التقرير يعرض بيانات التقدم المحفوظة على هذا الجهاز، ولا يرسلها إلى أي جهة خارجية.',
+            color: Color(0xFFE3F4FF),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ParentStat extends StatelessWidget {
+  final String icon, value, label;
+  const _ParentStat({required this.icon, required this.value, required this.label});
+
+  @override
+  Widget build(BuildContext context) => Card(
+    child: Padding(
+      padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 8),
+      child: Column(children: [
+        Text(icon, style: const TextStyle(fontSize: 25)),
+        Text(value, style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold)),
+        Text(label, textAlign: TextAlign.center),
+      ]),
+    ),
+  );
 }
