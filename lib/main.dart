@@ -155,32 +155,45 @@ class AppStore extends ChangeNotifier {
   bool isLoaded = false;
 
   Future<void> load() async {
-    final p = await SharedPreferences.getInstance();
-    childName = p.getString('childName') ?? '';
-    final savedGrade = p.getString('grade') ?? allGrades.first;
-    grade = allGrades.contains(savedGrade) ? savedGrade : allGrades.first;
-    stars = p.getInt('stars') ?? 0;
-    points = p.getInt('points') ?? 0;
-    dailyStreak = p.getInt('streak') ?? 0;
-    lastVisit = p.getString('lastVisit') ?? '';
-    completed.addAll(p.getStringList('completed') ?? []);
-    for (final k in p.getKeys()) {
-      if (k.startsWith('answer_')) answers[k.substring(7)] = p.getString(k) ?? '';
+    try {
+      final p = await SharedPreferences.getInstance();
+      childName = p.getString('childName') ?? '';
+      final savedGrade = p.getString('grade') ?? allGrades.first;
+      grade = allGrades.contains(savedGrade) ? savedGrade : allGrades.first;
+      stars = p.getInt('stars') ?? 0;
+      points = p.getInt('points') ?? 0;
+      dailyStreak = p.getInt('streak') ?? 0;
+      lastVisit = p.getString('lastVisit') ?? '';
+      completed
+        ..clear()
+        ..addAll(p.getStringList('completed') ?? []);
+      answers.clear();
+      for (final k in p.getKeys()) {
+        if (k.startsWith('answer_')) {
+          answers[k.substring(7)] = p.getString(k) ?? '';
+        }
+      }
+      final now = DateTime.now();
+      final today = now.toIso8601String().substring(0, 10);
+      if (lastVisit != today) {
+        final previous = DateTime.tryParse(lastVisit);
+        final yesterday = now.subtract(const Duration(days: 1));
+        final wasYesterday = previous != null &&
+            previous.year == yesterday.year &&
+            previous.month == yesterday.month &&
+            previous.day == yesterday.day;
+        dailyStreak = lastVisit.isEmpty ? 1 : (wasYesterday ? dailyStreak + 1 : 1);
+        lastVisit = today;
+        await save();
+      }
+    } catch (_) {
+      // Keep the app usable with its default profile if local storage is unavailable.
+      childName = '';
+      grade = allGrades.first;
+    } finally {
+      isLoaded = true;
+      notifyListeners();
     }
-    final today = DateTime.now().toIso8601String().substring(0, 10);
-    if (lastVisit != today) {
-      final previous = DateTime.tryParse(lastVisit);
-      final yesterday = DateTime.now().subtract(const Duration(days: 1));
-      final wasYesterday = previous != null &&
-          previous.year == yesterday.year &&
-          previous.month == yesterday.month &&
-          previous.day == yesterday.day;
-      dailyStreak = lastVisit.isEmpty ? 1 : (wasYesterday ? dailyStreak + 1 : 1);
-      lastVisit = today;
-      await save();
-    }
-    isLoaded = true;
-    notifyListeners();
   }
 
   Future<void> save() async {
