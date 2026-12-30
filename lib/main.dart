@@ -169,9 +169,13 @@ class AppStore extends ChangeNotifier {
     }
     final today = DateTime.now().toIso8601String().substring(0, 10);
     if (lastVisit != today) {
-      dailyStreak = lastVisit.isEmpty ? 1 :
-        (DateTime.tryParse(lastVisit)?.add(const Duration(days: 1)).toIso8601String().substring(0, 10) == today
-          ? dailyStreak + 1 : 1);
+      final previous = DateTime.tryParse(lastVisit);
+      final yesterday = DateTime.now().subtract(const Duration(days: 1));
+      final wasYesterday = previous != null &&
+          previous.year == yesterday.year &&
+          previous.month == yesterday.month &&
+          previous.day == yesterday.day;
+      dailyStreak = lastVisit.isEmpty ? 1 : (wasYesterday ? dailyStreak + 1 : 1);
       lastVisit = today;
       await save();
     }
@@ -526,8 +530,6 @@ class Curriculum {
     return list;
   }
 }
-
-class SubjectsPlaceholder { }
 
 class SubjectPage extends StatelessWidget {
   final SubjectData subject;
@@ -1107,6 +1109,7 @@ class _MathChallengePageState extends State<MathChallengePage> {
   late int a, b, answer;
   late String op;
   int level = 1, solved = 0;
+  bool answered = false;
   String feedback = '';
   @override
   void initState() { super.initState(); newQuestion(); }
@@ -1123,11 +1126,14 @@ class _MathChallengePageState extends State<MathChallengePage> {
     answer = op == '+' ? a + b : op == '-' ? a - b : a * b;
     input.clear();
     feedback = '';
+    answered = false;
   }
   void check() {
+    if (answered) return;
     final v = int.tryParse(input.text.trim());
     if (v == null) { setState(() => feedback = 'اكتب عدداً صحيحاً أولاً.'); return; }
     if (v == answer) {
+      answered = true;
       solved++;
       final day = DateTime.now().toIso8601String().substring(0, 10);
       store.reward('math_challenge_${store.grade}_${day}_${level}_${a}_${op}_$b');
@@ -1157,7 +1163,7 @@ class _MathChallengePageState extends State<MathChallengePage> {
       TextField(controller: input, keyboardType: TextInputType.number, textAlign: TextAlign.center,
         decoration: const InputDecoration(labelText: 'إجابتك', border: OutlineInputBorder())),
       const SizedBox(height: 10),
-      FilledButton(onPressed: check, child: const Text('تحقق من إجابتي')),
+      FilledButton(onPressed: answered ? null : check, child: const Text('تحقق من إجابتي')),
       if (feedback.isNotEmpty) Padding(padding: const EdgeInsets.all(12), child: Text(feedback, textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.bold))),
       OutlinedButton.icon(onPressed: () => setState(newQuestion), icon: const Icon(Icons.refresh), label: const Text('مسألة جديدة')),
       Text('المسائل الصحيحة: $solved', textAlign: TextAlign.center),
@@ -1269,9 +1275,11 @@ class _MemoryPageState extends State<MemoryPage> {
   final Set<int> matched = {};
   bool waiting = false;
   int moves = 0;
+  int _roundToken = 0;
   @override
   void initState() { super.initState(); reset(); }
   void reset() {
+    _roundToken++;
     cards = [...icons, ...icons]..shuffle(Random());
     shown.clear(); matched.clear(); waiting = false; moves = 0;
   }
@@ -1289,8 +1297,11 @@ class _MemoryPageState extends State<MemoryPage> {
         }
       } else {
         waiting = true;
+        final token = _roundToken;
         await Future.delayed(const Duration(milliseconds: 850));
-        if (mounted) setState(() { shown.clear(); waiting = false; });
+        if (mounted && token == _roundToken) {
+          setState(() { shown.clear(); waiting = false; });
+        }
       }
     }
   }
