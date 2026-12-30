@@ -739,43 +739,137 @@ class _PracticePageState extends State<PracticePage> {
 
   @override
   Widget build(BuildContext context) {
-    if (finished) return Scaffold(appBar: AppBar(title: const Text('نتيجة التمارين')), body: Center(child: Padding(
-      padding: const EdgeInsets.all(24), child: Column(mainAxisSize: MainAxisSize.min, children: [
-        const Text('🏆', style: TextStyle(fontSize: 76)),
-        Text('$score / ${questions.length}', style: const TextStyle(fontSize: 36, fontWeight: FontWeight.w900, color: purple)),
-        Text(score == 5 ? 'ممتاز! إجابات رائعة.' : score >= 3 ? 'أحسنت! واصل التدريب.' : 'بداية جيدة، أعد المحاولة لتتحسن.'),
-        const SizedBox(height: 18),
-        FilledButton.icon(onPressed: () => Navigator.pop(context), icon: const Icon(Icons.check), label: const Text('العودة إلى الدرس')),
-      ]))));
+    if (finished) {
+      return Scaffold(
+        appBar: AppBar(title: const Text('نتيجة التمارين')),
+        body: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Text('🏆', style: TextStyle(fontSize: 76)),
+                Text(
+                  '$score / ${questions.length}',
+                  style: const TextStyle(
+                    fontSize: 36,
+                    fontWeight: FontWeight.w900,
+                    color: purple,
+                  ),
+                ),
+                Text(
+                  score == 5
+                      ? 'ممتاز! إجابات رائعة.'
+                      : score >= 3
+                          ? 'أحسنت! واصل التدريب.'
+                          : 'بداية جيدة، أعد المحاولة لتتحسن.',
+                ),
+                const SizedBox(height: 18),
+                FilledButton.icon(
+                  onPressed: () => Navigator.pop(context),
+                  icon: const Icon(Icons.check),
+                  label: const Text('العودة إلى الدرس'),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
     }
+
     final q = questions[current];
-    return Scaffold(appBar: AppBar(title: const Text('تمارين تفاعلية')), body: ListView(padding: const EdgeInsets.all(18), children: [
-      Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [Text(widget.subject.name, style: const TextStyle(fontWeight: FontWeight.bold)), Text('السؤال ${current+1} من ${questions.length}')]),
-      const SizedBox(height: 10),
-      LinearProgressIndicator(value: (current + (checked ? 1 : 0)) / questions.length, minHeight: 8, borderRadius: BorderRadius.circular(8)),
-      const SizedBox(height: 22),
-      _InfoPanel(title: widget.unit.title, text: q.prompt, color: const Color(0xFFECE7FF)),
-      const SizedBox(height: 14),
-      ...q.options.asMap().entries.map((entry) {
-        final isCorrect = entry.key == q.correctIndex;
-        final isSelected = selected == entry.key;
-        Color? color;
-        if (checked && isCorrect) color = Colors.green.shade100;
-        else if (checked && isSelected && !isCorrect) color = Colors.red.shade100;
-        return Card(color: color, child: ListTile(
-          leading: CircleAvatar(child: Text(String.fromCharCode(65 + entry.key))),
-          title: Text(entry.value, textDirection: widget.subject.language == 'en' ? TextDirection.ltr : TextDirection.rtl),
-          trailing: checked && isCorrect ? const Icon(Icons.check_circle, color: Colors.green) : null,
-          onTap: checked ? null : () => choose(entry.key),
-          selected: isSelected,
-        ));
-      }),
-      if (checked) _InfoPanel(title: selected == q.correctIndex ? 'إجابة صحيحة ⭐' : 'حاول مرة أخرى', text: q.explanation, color: selected == q.correctIndex ? const Color(0xFFE2F5E8) : const Color(0xFFFFE9E7)),
-      const SizedBox(height: 12),
-      FilledButton(onPressed: checked ? next : selected == null ? null : checkAnswer, child: Text(checked ? (current == questions.length - 1 ? 'عرض النتيجة' : 'السؤال التالي') : 'تحقق من الإجابة')),
-      Text('النقاط: $score', textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.bold)),
-    ]));
+    return Scaffold(
+      appBar: AppBar(title: const Text('تمارين تفاعلية')),
+      body: ListView(
+        padding: const EdgeInsets.all(18),
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                widget.subject.name,
+                style: const TextStyle(fontWeight: FontWeight.bold),
+              ),
+              Text('السؤال ${current + 1} من ${questions.length}'),
+            ],
+          ),
+          const SizedBox(height: 10),
+          LinearProgressIndicator(
+            value: (current + (checked ? 1 : 0)) / questions.length,
+            minHeight: 8,
+            borderRadius: BorderRadius.circular(8),
+          ),
+          const SizedBox(height: 22),
+          _InfoPanel(
+            title: widget.unit.title,
+            text: q.prompt,
+            color: const Color(0xFFECE7FF),
+          ),
+          const SizedBox(height: 14),
+          ...q.options.asMap().entries.map((entry) {
+            final isCorrect = entry.key == q.correctIndex;
+            final isSelected = selected == entry.key;
+            Color? color;
+            if (checked && isCorrect) {
+              color = Colors.green.shade100;
+            } else if (checked && isSelected && !isCorrect) {
+              color = Colors.red.shade100;
+            }
+            return Card(
+              color: color,
+              child: ListTile(
+                leading: CircleAvatar(
+                  child: Text(String.fromCharCode(65 + entry.key)),
+                ),
+                title: Text(
+                  entry.value,
+                  textDirection: widget.subject.language == 'en'
+                      ? TextDirection.ltr
+                      : TextDirection.rtl,
+                ),
+                trailing: checked && isCorrect
+                    ? const Icon(Icons.check_circle, color: Colors.green)
+                    : null,
+                onTap: checked ? null : () => choose(entry.key),
+                selected: isSelected,
+              ),
+            );
+          }),
+          if (checked)
+            _InfoPanel(
+              title: selected == q.correctIndex
+                  ? 'إجابة صحيحة ⭐'
+                  : 'حاول مرة أخرى',
+              text: q.explanation,
+              color: selected == q.correctIndex
+                  ? const Color(0xFFE2F5E8)
+                  : const Color(0xFFFFE9E7),
+            ),
+          const SizedBox(height: 12),
+          FilledButton(
+            onPressed: checked
+                ? next
+                : selected == null
+                    ? null
+                    : checkAnswer,
+            child: Text(
+              checked
+                  ? (current == questions.length - 1
+                      ? 'عرض النتيجة'
+                      : 'السؤال التالي')
+                  : 'تحقق من الإجابة',
+            ),
+          ),
+          Text(
+            'النقاط: $score',
+            textAlign: TextAlign.center,
+            style: const TextStyle(fontWeight: FontWeight.bold),
+          ),
+        ],
+      ),
+    );
   }
+
 }
 
 class _InfoPanel extends StatelessWidget {
