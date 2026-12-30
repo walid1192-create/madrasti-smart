@@ -342,330 +342,244 @@ class _WelcomePageState extends State<WelcomePage> {
 
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
-
   @override
   State<HomePage> createState() => _HomePageState();
 }
 
-class _HomePageState extends State<HomePage> {
+class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin {
+  late final AnimationController _float = AnimationController(
+    vsync: this, duration: const Duration(seconds: 3))..repeat(reverse: true);
   bool _welcomePlayed = false;
 
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) => _playWelcome());
-  }
-
-  Future<void> _playWelcome() async {
-    if (_welcomePlayed) return;
-    _welcomePlayed = true;
-    // Allow the saved speech settings to finish loading before greeting.
-    await Future<void>.delayed(const Duration(milliseconds: 1200));
-    if (!mounted || !speech.enabled) return;
-    final greeting = speech.language == 'en-US'
-        ? 'Hello ${store.childName}! Welcome to My Smart School. Let us start a new learning adventure!'
-        : 'مرحباً يا ${store.childName}! أهلاً بك في مدرستي الذكية. هيا نبدأ مغامرة جديدة ونتعلم أشياء رائعة!';
-    await speech.say(greeting, lang: speech.language);
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      await Future.delayed(const Duration(milliseconds: 900));
+      if (!mounted || _welcomePlayed) return;
+      _welcomePlayed = true;
+      await speech.say('مرحباً يا ${store.childName}! هيا نبدأ مغامرتنا في مدرستي الذكية.');
+    });
   }
 
   @override
+  void dispose() { _float.dispose(); super.dispose(); }
+
+  @override
   Widget build(BuildContext context) {
-    final tiles = <_TileData>[
-      _TileData('دروسي وموادي', '📚', const Color(0xFF8064D8), () => pushPage(context, const SubjectsPage())),
-      _TileData('مدينة المعرفة', '🏰', const Color(0xFFE69A42), () => pushPage(context, const KnowledgeCityPage())),
-      _TileData('مختبر العلوم', '🔬', const Color(0xFF35A982), () => pushPage(context, const ScienceLabPage())),
-      _TileData('مكتبة الحكايات', '📖', const Color(0xFFE66F98), () => pushPage(context, const StoriesPage())),
-      _TileData('تحدي الذاكرة', '🧠', const Color(0xFF4799D0), () => pushPage(context, const MemoryPage())),
-      _TileData('مركز المراجعة', '🎯', const Color(0xFFD5A52E), () => pushPage(context, const ReviewCenterPage())),
-      _TileData('مهاراتي وقيمي', '🌟', const Color(0xFF36A5A5), () => pushPage(context, const SkillsPage())),
-      _TileData('إنجازاتي', '🏆', const Color(0xFF9B70C9), () => pushPage(context, const ProgressPage())),
-      _TileData('متابعة وليّ الأمر', '👨‍👩‍👧', const Color(0xFF568BC5), () => pushPage(context, const ParentProgressPage())),
+    final destinations = <_CityDestination>[
+      _CityDestination('دروسي وموادي', '📚', const Color(0xFF8064E8), 'أكاديمية المعرفة', () => pushPage(context, const SubjectsPage())),
+      _CityDestination('مدينة المعرفة', '🏰', const Color(0xFFFFA94D), 'قصر الاكتشاف', () => pushPage(context, const KnowledgeCityPage())),
+      _CityDestination('مختبر العلوم', '🧪', const Color(0xFF36B98B), 'مختبر المستقبل', () => pushPage(context, const ScienceLabPage())),
+      _CityDestination('مكتبة الحكايات', '📖', const Color(0xFFE66C9B), 'مكتبة الأحلام', () => pushPage(context, const StoriesPage())),
+      _CityDestination('تحدي الذاكرة', '🧠', const Color(0xFF4A9FE8), 'برج الألغاز', () => pushPage(context, const MemoryPage())),
+      _CityDestination('مركز المراجعة', '🎯', const Color(0xFFE6B83F), 'ميدان الأبطال', () => pushPage(context, const ReviewCenterPage())),
+      _CityDestination('مهاراتي وقيمي', '🌟', const Color(0xFF28AEB0), 'حديقة القيم', () => pushPage(context, const SkillsPage())),
+      _CityDestination('إنجازاتي', '🏆', const Color(0xFF9A6BE0), 'متحف الإنجاز', () => pushPage(context, const ProgressPage())),
+      _CityDestination('متابعة وليّ الأمر', '👨‍👩‍👧', const Color(0xFF5689C9), 'مرصد العائلة', () => pushPage(context, const ParentProgressPage())),
     ];
-
     return Scaffold(
-      backgroundColor: const Color(0xFFEAF4FF),
-      appBar: AppBar(
-        backgroundColor: const Color(0xFF26345A),
-        foregroundColor: Colors.white,
-        title: const Text('مدرستي الذكية', style: TextStyle(fontWeight: FontWeight.w900)),
-        actions: [
-          IconButton(
-            tooltip: 'الإعدادات',
-            onPressed: () => pushPage(context, const SettingsPage()),
-            icon: const Icon(Icons.settings_rounded),
-          ),
-        ],
-      ),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(14, 14, 14, 24),
-        children: [
-          Container(
-            height: 218,
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(28),
-              gradient: const LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [Color(0xFF6B62C9), Color(0xFF398FC1), Color(0xFF55B9B0)],
-              ),
-              boxShadow: [
-                BoxShadow(color: const Color(0xFF354A83).withOpacity(.24), blurRadius: 18, offset: const Offset(0, 10)),
-              ],
-            ),
-            child: Stack(
-              children: [
-                Positioned.fill(
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(28),
-                    child: CustomPaint(painter: _LearningCityPainter()),
-                  ),
-                ),
-                Positioned(
-                  top: 17,
-                  right: 17,
-                  left: 17,
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Text('🧑‍🚀', style: TextStyle(fontSize: 49)),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'أهلاً يا ${store.childName}!',
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(color: Colors.white, fontSize: 21, fontWeight: FontWeight.w900),
-                            ),
-                            Text(
-                              '${store.grade} • ${stageFor(store.grade)}',
-                              style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w600),
-                            ),
-                            const SizedBox(height: 7),
-                            Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
-                              decoration: BoxDecoration(color: Colors.white.withOpacity(.20), borderRadius: BorderRadius.circular(20)),
-                              child: Text(
-                                '⭐ ${store.stars}     💎 ${store.points} نقطة',
-                                style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const Positioned(
-                  bottom: 13,
-                  right: 16,
-                  child: Text(
-                    'عالمك مليء بالاكتشافات!',
-                    style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 15, shadows: [Shadow(color: Colors.black26, blurRadius: 5)]),
-                  ),
-                ),
-                const Positioned(bottom: 12, left: 15, child: Text('☁️  ✨  ☁️', style: TextStyle(fontSize: 20))),
-              ],
-            ),
-          ),
-          const SizedBox(height: 13),
-          _DailyMissionCard(onTap: () => pushPage(context, const DailyMissionPage())),
-          const SizedBox(height: 17),
-          Row(
-            children: [
-              const Expanded(child: Text('أين تريد الذهاب؟', style: TextStyle(fontSize: 23, fontWeight: FontWeight.w900, color: Color(0xFF26345A)))),
-              Text('🔥 ${store.dailyStreak} يوم', style: const TextStyle(color: Colors.deepOrange, fontWeight: FontWeight.bold)),
-            ],
-          ),
-          const SizedBox(height: 5),
-          const Text('اختر عالماً وابدأ مغامرتك التعليمية', style: TextStyle(color: Color(0xFF64748B), fontSize: 13)),
-          const SizedBox(height: 12),
-          GridView.builder(
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            itemCount: tiles.length,
-            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: 2,
-              crossAxisSpacing: 12,
-              mainAxisSpacing: 13,
-              childAspectRatio: 1.12,
-            ),
-            itemBuilder: (context, i) {
-              final t = tiles[i];
-              return _AdventureTile(data: t);
-            },
-          ),
-        ],
-      ),
+      backgroundColor: const Color(0xFF101B3B),
+      body: Stack(children: [
+        const Positioned.fill(child: DecoratedBox(decoration: BoxDecoration(
+          gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter,
+            colors: [Color(0xFF172A59), Color(0xFF111A36), Color(0xFF080F24)])))),
+        SafeArea(child: CustomScrollView(slivers: [
+          SliverToBoxAdapter(child: Padding(
+            padding: const EdgeInsets.fromLTRB(18, 12, 18, 0),
+            child: Row(children: [
+              Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                const Text('عالمك ينتظرك يا بطل! ✨', style: TextStyle(color: Color(0xFFB8C9F5), fontSize: 13, fontWeight: FontWeight.w600)),
+                const SizedBox(height: 4),
+                Text('أهلاً ${store.childName}', maxLines: 1, overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(color: Colors.white, fontSize: 25, fontWeight: FontWeight.w900)),
+                Text('${store.grade}  •  ${stageFor(store.grade)}', style: const TextStyle(color: Colors.white70, fontSize: 12)),
+              ])),
+              _TopRoundButton(icon: Icons.settings_rounded, onTap: () => pushPage(context, const SettingsPage())),
+            ]))),
+          SliverToBoxAdapter(child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+            child: Container(height: 100, padding: const EdgeInsets.all(15),
+              decoration: BoxDecoration(borderRadius: BorderRadius.circular(25),
+                gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight,
+                  colors: [Color(0xFF7559D9), Color(0xFF347FC0)]),
+                boxShadow: [BoxShadow(color: const Color(0xFF4C65D9).withOpacity(.35), blurRadius: 24, offset: const Offset(0, 10))]),
+              child: Row(children: [
+                AnimatedBuilder(animation: _float, builder: (_, child) => Transform.translate(
+                  offset: Offset(0, -5 * _float.value), child: child),
+                  child: const Text('🧑‍🚀', style: TextStyle(fontSize: 54))),
+                const SizedBox(width: 12),
+                Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.center, children: [
+                  const Text('رحلتك التعليمية', style: TextStyle(color: Colors.white70, fontSize: 12)),
+                  const SizedBox(height: 3),
+                  Text('${store.stars} نجمة  •  ${store.points} نقطة', style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w900)),
+                  const SizedBox(height: 5),
+                  Text('🔥 ${store.dailyStreak} يوم متواصل', style: const TextStyle(color: Color(0xFFFFE6A5), fontSize: 12, fontWeight: FontWeight.bold)),
+                ])),
+                const Icon(Icons.auto_awesome, color: Color(0xFFFFE6A5), size: 27),
+              ]))),
+          SliverToBoxAdapter(child: Padding(
+            padding: const EdgeInsets.fromLTRB(18, 22, 18, 9),
+            child: Row(children: [
+              const Expanded(child: Text('أين تريد الذهاب؟', style: TextStyle(color: Colors.white, fontSize: 23, fontWeight: FontWeight.w900))),
+              Container(padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
+                decoration: BoxDecoration(color: Colors.white.withOpacity(.10), borderRadius: BorderRadius.circular(30)),
+                child: const Text('اختر مبنى', style: TextStyle(color: Color(0xFFB9C9F2), fontSize: 11))),
+            ]))),
+          SliverToBoxAdapter(child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            child: Container(height: 178, clipBehavior: Clip.antiAlias,
+              decoration: BoxDecoration(borderRadius: BorderRadius.circular(26),
+                gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter,
+                  colors: [Color(0xFF284C83), Color(0xFF1B315D)]),
+                border: Border.all(color: Colors.white.withOpacity(.13))),
+              child: Stack(children: [
+                Positioned.fill(child: CustomPaint(painter: _CitySkyPainter())),
+                Positioned(left: 18, top: 14, child: Container(padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                  decoration: BoxDecoration(color: Colors.black.withOpacity(.18), borderRadius: BorderRadius.circular(20)),
+                  child: const Text('🏙️  مدينة مدرستي', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 12)))),
+                Positioned(bottom: -20, left: -20, right: -20, child: Container(height: 82,
+                  decoration: BoxDecoration(color: const Color(0xFF344C68), borderRadius: BorderRadius.circular(80)),
+                  child: CustomPaint(painter: _RoadPainter()))),
+                Positioned(right: 24, bottom: 18, child: const Text('🚀', style: TextStyle(fontSize: 39))),
+                Positioned(left: 25, bottom: 19, child: const Text('🌳   🌲   🌳', style: TextStyle(fontSize: 22))),
+                Positioned(right: 78, top: 54, child: const Text('☁️', style: TextStyle(fontSize: 26))),
+                Positioned(left: 95, top: 55, child: const Text('✨', style: TextStyle(fontSize: 19))),
+                Positioned(left: 0, right: 0, bottom: 8, child: const Text('اضغط على أحد العوالم لبدء المغامرة', textAlign: TextAlign.center,
+                  style: TextStyle(color: Colors.white70, fontSize: 11, fontWeight: FontWeight.w600))),
+              ]))),
+          SliverPadding(padding: const EdgeInsets.fromLTRB(14, 17, 14, 8), sliver: SliverGrid(
+            delegate: SliverChildBuilderDelegate((context, i) => _CityBuilding(data: destinations[i], index: i), childCount: destinations.length),
+            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 2,
+              crossAxisSpacing: 12, mainAxisSpacing: 13, childAspectRatio: 1.22))),
+          SliverToBoxAdapter(child: Padding(
+            padding: const EdgeInsets.fromLTRB(14, 2, 14, 26),
+            child: _MissionPortal(onTap: () => pushPage(context, const DailyMissionPage())))),
+        ])),
+      ]),
     );
   }
 }
 
-class _AdventureTile extends StatelessWidget {
-  final _TileData data;
-  const _AdventureTile({required this.data});
+class _CityDestination {
+  final String title, emoji, building;
+  final Color color;
+  final VoidCallback action;
+  const _CityDestination(this.title, this.emoji, this.color, this.building, this.action);
+}
 
+class _TopRoundButton extends StatelessWidget {
+  final IconData icon; final VoidCallback onTap;
+  const _TopRoundButton({required this.icon, required this.onTap});
   @override
-  Widget build(BuildContext context) {
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: data.action,
-        borderRadius: BorderRadius.circular(23),
-        child: Container(
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(23),
-            gradient: LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [data.color.withOpacity(.92), data.color],
-            ),
-            border: Border.all(color: Colors.white.withOpacity(.85), width: 1.5),
-            boxShadow: [
-              BoxShadow(color: data.color.withOpacity(.30), blurRadius: 12, offset: const Offset(0, 7)),
-              const BoxShadow(color: Colors.white54, blurRadius: 1, offset: Offset(-2, -2)),
-            ],
-          ),
-          child: Stack(
-            children: [
-              Positioned(top: -17, left: -13, child: Container(width: 75, height: 75, decoration: BoxDecoration(shape: BoxShape.circle, color: Colors.white.withOpacity(.10)))),
-              Positioned(bottom: 9, right: 12, child: Icon(Icons.arrow_back_ios_new_rounded, size: 14, color: Colors.white.withOpacity(.85))),
-              Center(
-                child: Padding(
-                  padding: const EdgeInsets.all(9),
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Container(
-                        width: 66,
-                        height: 66,
-                        alignment: Alignment.center,
-                        decoration: BoxDecoration(
-                          color: Colors.white.withOpacity(.20),
-                          shape: BoxShape.circle,
-                          border: Border.all(color: Colors.white.withOpacity(.55), width: 1.5),
-                          boxShadow: [BoxShadow(color: Colors.black.withOpacity(.10), blurRadius: 9, offset: const Offset(0, 5))],
-                        ),
-                        child: Text(data.emoji, style: const TextStyle(fontSize: 39)),
-                      ),
-                      const SizedBox(height: 9),
-                      Text(
-                        data.title,
-                        textAlign: TextAlign.center,
-                        maxLines: 2,
-                        style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 15, shadows: [Shadow(color: Colors.black26, blurRadius: 3)]),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => Material(color: Colors.white.withOpacity(.12), shape: const CircleBorder(),
+    child: InkWell(customBorder: const CircleBorder(), onTap: onTap, child: Padding(padding: const EdgeInsets.all(12), child: Icon(icon, color: Colors.white))));
 }
 
-class _LearningCityPainter extends CustomPainter {
+class _CityBuilding extends StatelessWidget {
+  final _CityDestination data; final int index;
+  const _CityBuilding({required this.data, required this.index});
+  @override
+  Widget build(BuildContext context) => Material(color: Colors.transparent, child: InkWell(
+    borderRadius: BorderRadius.circular(23), onTap: data.action,
+    child: Container(decoration: BoxDecoration(borderRadius: BorderRadius.circular(23),
+      gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight,
+        colors: [data.color.withOpacity(.30), const Color(0xFF1D2A4C)]),
+      border: Border.all(color: data.color.withOpacity(.65), width: 1.2),
+      boxShadow: [BoxShadow(color: data.color.withOpacity(.16), blurRadius: 15, offset: const Offset(0, 8))]),
+      child: Stack(children: [
+        Positioned(right: -12, top: -15, child: Container(width: 75, height: 75,
+          decoration: BoxDecoration(shape: BoxShape.circle, color: data.color.withOpacity(.10)))),
+        Padding(padding: const EdgeInsets.fromLTRB(12, 10, 12, 9), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Row(children: [
+            Expanded(child: Text('0${index + 1}', style: TextStyle(color: data.color.withOpacity(.9), fontSize: 10, fontWeight: FontWeight.w900, letterSpacing: 1.2))),
+            Icon(Icons.open_in_new_rounded, size: 14, color: Colors.white.withOpacity(.48)),
+          ]),
+          Expanded(child: Center(child: Stack(alignment: Alignment.center, children: [
+            Transform.rotate(angle: -.10, child: Container(width: 78, height: 54,
+              decoration: BoxDecoration(color: data.color.withOpacity(.17), borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: data.color.withOpacity(.5)), boxShadow: [BoxShadow(color: data.color.withOpacity(.22), blurRadius: 13)]))),
+            Text(data.emoji, style: const TextStyle(fontSize: 39)),
+          ]))),
+          Text(data.building, maxLines: 1, overflow: TextOverflow.ellipsis,
+            style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 13)),
+          const SizedBox(height: 2),
+          Text(data.title, maxLines: 1, overflow: TextOverflow.ellipsis,
+            style: const TextStyle(color: Colors.white70, fontSize: 10)),
+        ])),
+      ])),
+  ));
+}
+
+class _CitySkyPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
-    final paint = Paint()..isAntiAlias = true;
-    // Soft distant hills.
-    paint.color = const Color(0xFFB5E8D1).withOpacity(.55);
-    canvas.drawOval(Rect.fromLTWH(-35, size.height * .55, size.width * .55, size.height * .55), paint);
-    canvas.drawOval(Rect.fromLTWH(size.width * .48, size.height * .58, size.width * .62, size.height * .48), paint);
-
-    // Floating clouds.
-    paint.color = Colors.white.withOpacity(.30);
-    for (final p in [Offset(size.width * .72, 38), Offset(size.width * .88, 55), Offset(size.width * .12, 90)]) {
-      canvas.drawOval(Rect.fromCenter(center: p, width: 42, height: 15), paint);
-      canvas.drawCircle(Offset(p.dx - 9, p.dy - 4), 9, paint);
-      canvas.drawCircle(Offset(p.dx + 4, p.dy - 6), 11, paint);
+    final glow = Paint()..shader = RadialGradient(colors: [const Color(0xFF6BCBFF).withOpacity(.25), Colors.transparent]).createShader(Rect.fromCircle(center: Offset(size.width*.52, size.height*.58), radius: size.width*.55));
+    canvas.drawRect(Offset.zero & size, glow);
+    final hill = Paint()..color = const Color(0xFF376C78).withOpacity(.55);
+    canvas.drawOval(Rect.fromLTWH(-35, size.height*.52, size.width*.62, size.height*.60), hill);
+    canvas.drawOval(Rect.fromLTWH(size.width*.48, size.height*.57, size.width*.68, size.height*.50), hill..color = const Color(0xFF28566A).withOpacity(.7));
+    // Miniature skyline: castle, academy and science tower.
+    void building(double x, double y, double w, double h, Color color, {bool tower = false}) {
+      final body = Paint()..color = color;
+      final edge = Paint()..color = Colors.white.withOpacity(.20)..style = PaintingStyle.stroke..strokeWidth = 1;
+      final rect = RRect.fromRectAndRadius(Rect.fromLTWH(x, y, w, h), const Radius.circular(5));
+      canvas.drawRRect(rect, body);
+      canvas.drawRRect(rect, edge);
+      final roof = Path()..moveTo(x-4, y+2)..lineTo(x+w/2, y-(tower ? 17 : 11))..lineTo(x+w+4, y+2)..close();
+      canvas.drawPath(roof, Paint()..color = color.withOpacity(.95));
+      final windows = Paint()..color = const Color(0xFFFFE7A3).withOpacity(.9);
+      for (int row=0; row<2; row++) {
+        for (int col=0; col< (w>40 ? 3 : 2); col++) {
+          canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromLTWH(x+7+col*12, y+10+row*16, 6, 8), const Radius.circular(2)), windows);
+        }
+      }
+      if (tower) canvas.drawRect(Rect.fromLTWH(x+w*.42, y-23, w*.16, 13), Paint()..color=color);
     }
-
-    // Stylised isometric school and learning buildings.
-    _building(canvas, Offset(size.width * .19, size.height * .69), 47, 63, const Color(0xFFFFD36B), '🏫');
-    _building(canvas, Offset(size.width * .48, size.height * .72), 42, 54, const Color(0xFFFFA8B9), '📚');
-    _building(canvas, Offset(size.width * .77, size.height * .69), 43, 61, const Color(0xFF9BE2C4), '🔬');
-
-    // Curved path through the town.
-    paint
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 9
-      ..strokeCap = StrokeCap.round
-      ..color = const Color(0xFFFFE6A6).withOpacity(.85);
-    final path = Path()
-      ..moveTo(size.width * .03, size.height * .91)
-      ..quadraticBezierTo(size.width * .38, size.height * .79, size.width * .53, size.height * .91)
-      ..quadraticBezierTo(size.width * .73, size.height, size.width * .98, size.height * .84);
-    canvas.drawPath(path, paint);
+    building(size.width*.12, size.height*.47, 42, 57, const Color(0xFFB66B9D));
+    building(size.width*.36, size.height*.38, 55, 70, const Color(0xFF6D83D6), tower: true);
+    building(size.width*.68, size.height*.48, 43, 55, const Color(0xFF54A995));
+    final castle = Paint()..color = const Color(0xFFE6A64D);
+    canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromLTWH(size.width*.48, size.height*.43, 30, 45), const Radius.circular(4)), castle);
+    canvas.drawRect(Rect.fromLTWH(size.width*.45, size.height*.37, 8, 20), castle);
+    canvas.drawRect(Rect.fromLTWH(size.width*.58, size.height*.37, 8, 20), castle);
+    final stars = Paint()..color = const Color(0xFFFFE6A3).withOpacity(.8);
+    for (final p in [Offset(size.width*.18,size.height*.28),Offset(size.width*.31,size.height*.16),Offset(size.width*.73,size.height*.24),Offset(size.width*.87,size.height*.42)]) canvas.drawCircle(p, 2, stars);
   }
-
-  void _building(Canvas canvas, Offset base, double width, double height, Color color, String emoji) {
-    final paint = Paint()..isAntiAlias = true;
-    final front = Path()
-      ..moveTo(base.dx - width / 2, base.dy - height)
-      ..lineTo(base.dx + width / 2, base.dy - height)
-      ..lineTo(base.dx + width / 2, base.dy)
-      ..lineTo(base.dx - width / 2, base.dy)
-      ..close();
-    paint.color = color;
-    canvas.drawPath(front, paint);
-
-    final side = Path()
-      ..moveTo(base.dx + width / 2, base.dy - height)
-      ..lineTo(base.dx + width / 2 + 13, base.dy - height + 9)
-      ..lineTo(base.dx + width / 2 + 13, base.dy + 5)
-      ..lineTo(base.dx + width / 2, base.dy)
-      ..close();
-    paint.color = color.withOpacity(.72);
-    canvas.drawPath(side, paint);
-
-    final roof = Path()
-      ..moveTo(base.dx - width / 2 - 5, base.dy - height)
-      ..lineTo(base.dx, base.dy - height - 20)
-      ..lineTo(base.dx + width / 2 + 5, base.dy - height)
-      ..close();
-    paint.color = Color.lerp(color, Colors.white, .30)!;
-    canvas.drawPath(roof, paint);
-
-    paint.color = Colors.white.withOpacity(.78);
-    canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromCenter(center: Offset(base.dx, base.dy - height * .48), width: 13, height: 18), const Radius.circular(3)), paint);
-    paint.color = Colors.white.withOpacity(.85);
-    canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromCenter(center: Offset(base.dx, base.dy - 12), width: 12, height: 23), const Radius.circular(5)), paint);
-
-    final tp = TextPainter(text: TextSpan(text: emoji, style: const TextStyle(fontSize: 19)), textDirection: TextDirection.ltr)..layout();
-    tp.paint(canvas, Offset(base.dx - tp.width / 2, base.dy - height - 22));
-  }
-
   @override
   bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
 
-class _TileData {
-  final String title, emoji; final Color color; final VoidCallback action;
-  _TileData(this.title, this.emoji, this.color, this.action);
+class _RoadPainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final p = Paint()..color = const Color(0xFFB9C7C8).withOpacity(.25)..strokeWidth = 3..style = PaintingStyle.stroke;
+    final path = Path()..moveTo(0, size.height*.48)..cubicTo(size.width*.25, -10, size.width*.65, size.height*1.2, size.width, size.height*.38);
+    canvas.drawPath(path, p);
+    final dash = Paint()..color = const Color(0xFFFFE5A0).withOpacity(.55)..strokeWidth = 2..style = PaintingStyle.stroke;
+    final line = Path()..moveTo(0, size.height*.48)..cubicTo(size.width*.25, -10, size.width*.65, size.height*1.2, size.width, size.height*.38);
+    for (double t=.08;t<.95;t+=.16) { final m=line.computeMetrics().first; final tangent=m.getTangentForOffset(m.length*t); if(tangent!=null) canvas.drawLine(tangent.position, tangent.position+tangent.vector*9, dash); }
+  }
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
 
-class _DailyMissionCard extends StatelessWidget {
+class _MissionPortal extends StatelessWidget {
   final VoidCallback onTap;
-  const _DailyMissionCard({required this.onTap});
+  const _MissionPortal({required this.onTap});
   @override
-  Widget build(BuildContext context) => InkWell(onTap: onTap, borderRadius: BorderRadius.circular(20),
-    child: Container(padding: const EdgeInsets.all(15), decoration: BoxDecoration(
-      color: const Color(0xFF26345A), borderRadius: BorderRadius.circular(20)),
-      child: const Row(children: [
-        Text('🧭', style: TextStyle(fontSize: 35)),
-        SizedBox(width: 12),
-        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text('مهمة اليوم السرية', style: TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.bold)),
-          Text('أنجز تحدياً صغيراً وافتح نجمة جديدة', style: TextStyle(color: Colors.white70)),
-        ])),
-        Icon(Icons.arrow_forward_ios, color: Colors.white, size: 17),
-      ])));
+  Widget build(BuildContext context) => Material(color: Colors.transparent, child: InkWell(onTap: onTap, borderRadius: BorderRadius.circular(22),
+    child: Ink(decoration: BoxDecoration(borderRadius: BorderRadius.circular(22),
+      gradient: const LinearGradient(colors: [Color(0xFFEF9D45), Color(0xFFDB5F76)]),
+      boxShadow: [BoxShadow(color: const Color(0xFFE77B58).withOpacity(.22), blurRadius: 18, offset: const Offset(0, 7))]),
+      child: Padding(padding: const EdgeInsets.all(16), child: Row(children: [
+        const Text('🧭', style: TextStyle(fontSize: 35)), const SizedBox(width: 12),
+        const Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text('مهمة اليوم السرية', style: TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.w900)),
+          Text('أنجز تحدياً وافتح مكافأة جديدة', style: TextStyle(color: Colors.white70, fontSize: 12)),
+        ])), const Icon(Icons.arrow_forward_ios_rounded, color: Colors.white, size: 17),
+      ])))));
+  }
 }
 
 class SubjectsPage extends StatelessWidget {
