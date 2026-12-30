@@ -142,6 +142,7 @@ class SpeechTeacher {
   Future<void> stop() async { try { await tts.stop(); } catch (_) {} }
 }
 final SpeechTeacher speech = SpeechTeacher();
+Future<void> speechReady = Future<void>.value();
 
 class AppStore extends ChangeNotifier {
   String childName = '';
@@ -197,16 +198,20 @@ class AppStore extends ChangeNotifier {
   }
 
   Future<void> save() async {
-    final p = await SharedPreferences.getInstance();
-    await p.setString('childName', childName);
-    await p.setString('grade', grade);
-    await p.setInt('stars', stars);
-    await p.setInt('points', points);
-    await p.setInt('streak', dailyStreak);
-    await p.setString('lastVisit', lastVisit);
-    await p.setStringList('completed', completed.toList());
-    for (final e in answers.entries) {
-      await p.setString('answer_${e.key}', e.value);
+    try {
+      final p = await SharedPreferences.getInstance();
+      await p.setString('childName', childName);
+      await p.setString('grade', grade);
+      await p.setInt('stars', stars);
+      await p.setInt('points', points);
+      await p.setInt('streak', dailyStreak);
+      await p.setString('lastVisit', lastVisit);
+      await p.setStringList('completed', completed.toList());
+      for (final e in answers.entries) {
+        await p.setString('answer_${e.key}', e.value);
+      }
+    } catch (_) {
+      // The learning experience remains usable if local storage is temporarily unavailable.
     }
   }
 
@@ -245,7 +250,7 @@ class _MadrastiAppState extends State<MadrastiApp> {
   @override
   void initState() {
     super.initState();
-    speech.init();
+    speechReady = speech.init();
     store.load();
   }
 
@@ -355,10 +360,11 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) async {
-      await Future.delayed(const Duration(milliseconds: 900));
+      await Future.delayed(const Duration(milliseconds: 650));
+      await speechReady;
       if (!mounted || _welcomePlayed) return;
       _welcomePlayed = true;
-      await speech.say('مرحباً يا ${store.childName}! هيا نبدأ مغامرتنا في مدرستي الذكية.');
+      await speech.say('مرحباً يا ${store.childName}! أهلاً بك في مدرستي الذكية. هيا نكتشف مدينة المعرفة ونبدأ مغامرتنا!');
     });
   }
 
@@ -424,7 +430,7 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
               const Expanded(child: Text('أين تريد الذهاب؟', style: TextStyle(color: Colors.white, fontSize: 23, fontWeight: FontWeight.w900))),
               Container(padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
                 decoration: BoxDecoration(color: Colors.white.withOpacity(.10), borderRadius: BorderRadius.circular(30)),
-                child: const Text('اختر مبنى', style: TextStyle(color: Color(0xFFB9C9F2), fontSize: 11))),
+                child: const Text('اضغط للدخول', style: TextStyle(color: Color(0xFFB9C9F2), fontSize: 11))),
             ]))),
           SliverToBoxAdapter(child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 12),
@@ -486,7 +492,10 @@ class _CityBuilding extends StatelessWidget {
       gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight,
         colors: [data.color.withOpacity(.30), const Color(0xFF1D2A4C)]),
       border: Border.all(color: data.color.withOpacity(.65), width: 1.2),
-      boxShadow: [BoxShadow(color: data.color.withOpacity(.16), blurRadius: 15, offset: const Offset(0, 8))]),
+      boxShadow: [
+        BoxShadow(color: data.color.withOpacity(.18), blurRadius: 17, offset: const Offset(0, 9)),
+        const BoxShadow(color: Color(0x55000000), blurRadius: 5, offset: Offset(0, 3)),
+      ]),
       child: Stack(children: [
         Positioned(right: -12, top: -15, child: Container(width: 75, height: 75,
           decoration: BoxDecoration(shape: BoxShape.circle, color: data.color.withOpacity(.10)))),
@@ -496,9 +505,24 @@ class _CityBuilding extends StatelessWidget {
             Icon(Icons.open_in_new_rounded, size: 14, color: Colors.white.withOpacity(.48)),
           ]),
           Expanded(child: Center(child: Stack(alignment: Alignment.center, children: [
-            Transform.rotate(angle: -.10, child: Container(width: 78, height: 54,
-              decoration: BoxDecoration(color: data.color.withOpacity(.17), borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: data.color.withOpacity(.5)), boxShadow: [BoxShadow(color: data.color.withOpacity(.22), blurRadius: 13)]))),
+            Transform(
+              alignment: Alignment.center,
+              transform: Matrix4.identity()
+                ..setEntry(3, 2, .0015)
+                ..rotateX(-.12)
+                ..rotateZ(-.10),
+              child: Container(width: 82, height: 57,
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topLeft, end: Alignment.bottomRight,
+                    colors: [data.color.withOpacity(.34), data.color.withOpacity(.10)],
+                  ),
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(color: data.color.withOpacity(.65)),
+                  boxShadow: [BoxShadow(color: data.color.withOpacity(.25), blurRadius: 15, offset: const Offset(0, 6))],
+                ),
+              ),
+            ),
             Text(data.emoji, style: const TextStyle(fontSize: 39)),
           ]))),
           Text(data.building, maxLines: 1, overflow: TextOverflow.ellipsis,
@@ -519,6 +543,26 @@ class _CitySkyPainter extends CustomPainter {
     final hill = Paint()..color = const Color(0xFF376C78).withOpacity(.55);
     canvas.drawOval(Rect.fromLTWH(-35, size.height*.52, size.width*.62, size.height*.60), hill);
     canvas.drawOval(Rect.fromLTWH(size.width*.48, size.height*.57, size.width*.68, size.height*.50), hill..color = const Color(0xFF28566A).withOpacity(.7));
+
+    // A layered isometric plaza gives the miniature city a clearer 3D feel.
+    final plaza = Path()
+      ..moveTo(size.width*.08, size.height*.82)
+      ..lineTo(size.width*.48, size.height*.61)
+      ..lineTo(size.width*.94, size.height*.80)
+      ..lineTo(size.width*.52, size.height*1.02)
+      ..close();
+    canvas.drawPath(plaza, Paint()..color = const Color(0xFF8AB6B0).withOpacity(.16));
+    final plazaEdge = Paint()
+      ..color = const Color(0xFFB8E4D9).withOpacity(.24)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.2;
+    canvas.drawPath(plaza, plazaEdge);
+    for (int i = 0; i < 4; i++) {
+      final y = size.height*(.72 + i*.055);
+      canvas.drawLine(Offset(size.width*.18, y), Offset(size.width*.82, y),
+        Paint()..color = Colors.white.withOpacity(.045)..strokeWidth = 1);
+    }
+
     // Miniature skyline: castle, academy and science tower.
     void building(double x, double y, double w, double h, Color color, {bool tower = false}) {
       final body = Paint()..color = color;
